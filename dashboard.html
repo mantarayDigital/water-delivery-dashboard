@@ -68,6 +68,24 @@
         /* Sidebar active state */
         .nav-item.active { background: rgba(255, 255, 255, 0.15); }
 
+        /* Mobile sidebar */
+        @media (max-width: 768px) {
+            .sidebar-mobile-hidden { transform: translateX(100%); }
+            .sidebar-mobile-visible { transform: translateX(0); }
+        }
+
+        /* Sidebar overlay */
+        .sidebar-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
         /* Table hover */
         .table-row:hover { background-color: #f9fafb; }
 
@@ -147,8 +165,11 @@
     <!-- T006: Admin Panel Container -->
     <!-- ============================================== -->
     <div id="panel-admin" class="pt-12">
+        <!-- Mobile Sidebar Overlay -->
+        <div id="admin-sidebar-overlay" class="sidebar-overlay fixed inset-0 z-30 md:hidden" onclick="toggleAdminSidebar()"></div>
+
         <!-- T021: Admin Sidebar (Right side in RTL) -->
-        <aside id="admin-sidebar" class="fixed top-12 right-0 h-[calc(100vh-48px)] w-64 bg-sidebar text-white overflow-y-auto z-40">
+        <aside id="admin-sidebar" class="fixed top-12 right-0 h-[calc(100vh-48px)] w-64 bg-sidebar text-white overflow-y-auto z-40 transition-transform duration-300 md:translate-x-0 translate-x-full">
             <nav class="py-4" id="admin-nav">
                 <a onclick="navigateAdmin('dashboard')" data-screen="dashboard"
                    class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer active">
@@ -194,9 +215,15 @@
         </aside>
 
         <!-- Admin Main Content Area -->
-        <main class="mr-64 min-h-[calc(100vh-48px)]">
+        <main class="md:mr-64 min-h-[calc(100vh-48px)]">
             <!-- T022: Admin Header -->
-            <header id="admin-header" class="bg-white shadow-sm px-6 py-4 flex items-center justify-between">
+            <header id="admin-header" class="bg-white shadow-sm px-4 md:px-6 py-4 flex items-center justify-between">
+                <!-- Mobile Menu Button -->
+                <button onclick="toggleAdminSidebar()" class="md:hidden text-gray-600 hover:text-gray-800 ml-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
                 <!-- Breadcrumbs and Title -->
                 <div>
                     <div class="text-sm text-gray-500 mb-1">
@@ -232,7 +259,7 @@
             </header>
 
             <!-- Admin Screens Container -->
-            <div class="p-6" id="admin-screens">
+            <div class="p-4 md:p-6" id="admin-screens">
 
                 <!-- ============================================== -->
                 <!-- T025-T031: Admin Dashboard Screen (US1) -->
@@ -1116,8 +1143,11 @@
     <!-- T007: Supplier Panel Container -->
     <!-- ============================================== -->
     <div id="panel-supplier" class="pt-12 hidden">
+        <!-- Mobile Sidebar Overlay -->
+        <div id="supplier-sidebar-overlay" class="sidebar-overlay fixed inset-0 z-30 md:hidden" onclick="toggleSupplierSidebar()"></div>
+
         <!-- T023: Supplier Sidebar (Right side in RTL) -->
-        <aside id="supplier-sidebar" class="fixed top-12 right-0 h-[calc(100vh-48px)] w-64 bg-sidebar text-white overflow-y-auto z-40">
+        <aside id="supplier-sidebar" class="fixed top-12 right-0 h-[calc(100vh-48px)] w-64 bg-sidebar text-white overflow-y-auto z-40 transition-transform duration-300 md:translate-x-0 translate-x-full">
             <!-- Supplier Info Header -->
             <div class="px-6 py-4 border-b border-white/10">
                 <div class="flex items-center gap-3">
@@ -1155,9 +1185,15 @@
         </aside>
 
         <!-- Supplier Main Content Area -->
-        <main class="mr-64 min-h-[calc(100vh-48px)]">
+        <main class="md:mr-64 min-h-[calc(100vh-48px)]">
             <!-- T024: Supplier Header -->
-            <header id="supplier-header" class="bg-white shadow-sm px-6 py-4 flex items-center justify-between">
+            <header id="supplier-header" class="bg-white shadow-sm px-4 md:px-6 py-4 flex items-center justify-between">
+                <!-- Mobile Menu Button -->
+                <button onclick="toggleSupplierSidebar()" class="md:hidden text-gray-600 hover:text-gray-800 ml-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
                 <!-- Breadcrumbs and Title -->
                 <div>
                     <div class="text-sm text-gray-500 mb-1">
@@ -1193,7 +1229,7 @@
             </header>
 
             <!-- Supplier Screens Container -->
-            <div class="p-6" id="supplier-screens">
+            <div class="p-4 md:p-6" id="supplier-screens">
 
                 <!-- ============================================== -->
                 <!-- T045-T050: Supplier Dashboard Screen (US9) -->
@@ -2534,9 +2570,48 @@
         }
 
         // ==========================================
+        // Mobile Sidebar Toggle Functions
+        // ==========================================
+        function toggleAdminSidebar() {
+            const sidebar = document.getElementById('admin-sidebar');
+            const overlay = document.getElementById('admin-sidebar-overlay');
+            sidebar.classList.toggle('translate-x-full');
+            sidebar.classList.toggle('translate-x-0');
+            overlay.classList.toggle('active');
+        }
+
+        function toggleSupplierSidebar() {
+            const sidebar = document.getElementById('supplier-sidebar');
+            const overlay = document.getElementById('supplier-sidebar-overlay');
+            sidebar.classList.toggle('translate-x-full');
+            sidebar.classList.toggle('translate-x-0');
+            overlay.classList.toggle('active');
+        }
+
+        function closeMobileSidebars() {
+            // Close admin sidebar
+            const adminSidebar = document.getElementById('admin-sidebar');
+            const adminOverlay = document.getElementById('admin-sidebar-overlay');
+            if (adminSidebar && !adminSidebar.classList.contains('translate-x-full')) {
+                adminSidebar.classList.add('translate-x-full');
+                adminSidebar.classList.remove('translate-x-0');
+                adminOverlay.classList.remove('active');
+            }
+            // Close supplier sidebar
+            const supplierSidebar = document.getElementById('supplier-sidebar');
+            const supplierOverlay = document.getElementById('supplier-sidebar-overlay');
+            if (supplierSidebar && !supplierSidebar.classList.contains('translate-x-full')) {
+                supplierSidebar.classList.add('translate-x-full');
+                supplierSidebar.classList.remove('translate-x-0');
+                supplierOverlay.classList.remove('active');
+            }
+        }
+
+        // ==========================================
         // T010: Admin Navigation Function
         // ==========================================
         function navigateAdmin(screen) {
+            closeMobileSidebars(); // Close sidebar on mobile after navigation
             state.adminScreen = screen;
 
             // Hide all admin screens
@@ -2566,6 +2641,7 @@
         // T011: Supplier Navigation Function
         // ==========================================
         function navigateSupplier(screen) {
+            closeMobileSidebars(); // Close sidebar on mobile after navigation
             state.supplierScreen = screen;
 
             // Hide all supplier screens
