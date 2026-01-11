@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سبيل الماء - تطبيق توصيل المياه للمساجد</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts - Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e88e5',
+                        'primary-dark': '#1565c0',
+                        secondary: '#43a047',
+                        'secondary-dark': '#2e7d32',
+                        background: '#f5f5f5',
+                        'status-new': '#1e88e5',
+                        'status-ongoing': '#f57c00',
+                        'status-done': '#43a047',
+                        'status-cancelled': '#e53935',
+                    },
+                    fontFamily: {
+                        'tajawal': ['Tajawal', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 2px;
+        }
+
+        /* Button animations */
+        .btn-animate {
+            transition: all 0.2s ease;
+        }
+        .btn-animate:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .btn-animate:active {
+            transform: scale(0.98);
+        }
+
+        /* Screen transitions */
+        .screen {
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Loading spinner */
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Success checkmark animation */
+        .success-check {
+            animation: scaleIn 0.5s ease;
+        }
+        @keyframes scaleIn {
+            from { transform: scale(0); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Pulse animation for online toggle */
+        .pulse-green {
+            animation: pulseGreen 2s infinite;
+        }
+        @keyframes pulseGreen {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(67, 160, 71, 0.4); }
+            50% { box-shadow: 0 0 0 8px rgba(67, 160, 71, 0); }
+        }
+
+        /* OTP input styling */
+        .otp-input {
+            width: 50px;
+            height: 55px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 700;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            transition: all 0.2s;
+        }
+        .otp-input:focus {
+            border-color: #1e88e5;
+            box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.2);
+            outline: none;
+        }
+
+        /* Map placeholder pattern */
+        .map-placeholder {
+            background: linear-gradient(135deg, #e3f2fd 25%, #bbdefb 25%, #bbdefb 50%, #e3f2fd 50%, #e3f2fd 75%, #bbdefb 75%);
+            background-size: 20px 20px;
+        }
+
+        /* Bottom nav active state */
+        .nav-item.active {
+            color: #1e88e5;
+        }
+        .nav-item.active svg {
+            fill: #1e88e5;
+        }
+
+        /* Card hover effect */
+        .card-hover {
+            transition: all 0.2s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        /* Toggle switch */
+        .toggle-switch {
+            transition: all 0.3s ease;
+        }
+        .toggle-switch.active {
+            background-color: #43a047;
+        }
+        .toggle-switch .toggle-dot {
+            transition: all 0.3s ease;
+        }
+        .toggle-switch.active .toggle-dot {
+            transform: translateX(-20px);
+        }
+    </style>
+</head>
+<body class="bg-gray-200 min-h-screen">
+
+    <!-- Screen Selector Navigation -->
+    <div class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-[430px] mx-auto px-3 py-2">
+            <!-- App Switcher -->
+            <div class="flex gap-2 mb-2">
+                <button onclick="switchApp('customer')" id="btn-customer" class="flex-1 py-2 px-3 rounded-lg font-bold text-xs transition-all bg-primary text-white">
+                    تطبيق العميل
+                </button>
+                <button onclick="switchApp('driver')" id="btn-driver" class="flex-1 py-2 px-3 rounded-lg font-bold text-xs transition-all bg-gray-200 text-gray-700">
+                    تطبيق السائق
+                </button>
+            </div>
+
+            <!-- Navigation Arrows with Screen Title -->
+            <div class="flex items-center justify-between bg-gray-100 rounded-xl p-1">
+                <!-- Previous Arrow -->
+                <button onclick="prevScreen()" id="btn-prev" class="w-10 h-10 bg-white rounded-lg shadow-sm flex items-center justify-center hover:bg-gray-50 active:scale-95 transition-all">
+                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+
+                <!-- Screen Title & Counter -->
+                <div class="flex-1 text-center px-2">
+                    <p id="screen-title" class="font-bold text-gray-800 text-sm truncate">شاشة البداية</p>
+                    <p id="screen-counter" class="text-xs text-gray-500">1 / 10</p>
+                </div>
+
+                <!-- Next Arrow -->
+                <button onclick="nextScreen()" id="btn-next" class="w-10 h-10 bg-white rounded-lg shadow-sm flex items-center justify-center hover:bg-gray-50 active:scale-95 transition-all">
+                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Hidden Select for Data -->
+            <select id="screen-selector" class="hidden">
+                <optgroup label="تطبيق العميل" id="customer-screens">
+                    <option value="customer-splash" data-title="شاشة البداية">1. شاشة البداية</option>
+                    <option value="customer-login" data-title="تسجيل الدخول">2. تسجيل الدخول</option>
+                    <option value="customer-otp" data-title="رمز التحقق">3. رمز التحقق</option>
+                    <option value="customer-home" data-title="الرئيسية">4. الرئيسية</option>
+                    <option value="customer-mosque" data-title="تفاصيل المسجد والطلب">5. تفاصيل المسجد والطلب</option>
+                    <option value="customer-cart" data-title="السلة والدفع">6. السلة والدفع</option>
+                    <option value="customer-tracking" data-title="تتبع الطلب">7. تتبع الطلب</option>
+                    <option value="customer-completed" data-title="تم التوصيل">8. تم التوصيل</option>
+                    <option value="customer-orders" data-title="طلباتي">9. طلباتي</option>
+                    <option value="customer-profile" data-title="حسابي">10. حسابي</option>
+                </optgroup>
+                <optgroup label="تطبيق السائق" id="driver-screens">
+                    <option value="driver-login" data-title="تسجيل الدخول">1. تسجيل الدخول</option>
+                    <option value="driver-home" data-title="قائمة الطلبات">2. قائمة الطلبات</option>
+                    <option value="driver-details" data-title="تفاصيل الطلب">3. تفاصيل الطلب</option>
+                    <option value="driver-confirm" data-title="تأكيد التسليم">4. تأكيد التسليم</option>
+                    <option value="driver-success" data-title="تم التسليم">5. تم التسليم</option>
+                </optgroup>
+            </select>
+        </div>
+    </div>
+
+    <!-- Mobile Frame Container - Full width on mobile -->
+    <div class="max-w-[430px] mx-auto bg-background min-h-[calc(100vh-120px)] shadow-2xl sm:rounded-3xl overflow-hidden relative">
+
+        <!-- ========== CUSTOMER APP SCREENS ========== -->
+
+        <!-- 1. Splash Screen -->
+        <div id="customer-splash" class="screen absolute inset-0 bg-gradient-to-b from-primary to-primary-dark flex flex-col items-center justify-center text-white">
+            <!-- Logo -->
+            <div class="w-32 h-32 bg-white/20 rounded-full flex items-center justify-center mb-6 backdrop-blur-sm">
+                <svg class="w-20 h-20 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                </svg>
+            </div>
+
+            <!-- Brand Name -->
+            <h1 class="text-4xl font-bold mb-2">سبيل الماء</h1>
+            <p class="text-white/80 text-lg mb-12">توصيل المياه للمساجد</p>
+
+            <!-- Loading Spinner -->
+            <div class="spinner w-8 h-8 border-4 border-white/30 border-t-white rounded-full"></div>
+        </div>
+
+        <!-- 2. Login Screen -->
+        <div id="customer-login" class="screen absolute inset-0 bg-white hidden">
+            <div class="flex flex-col h-full p-6">
+                <!-- Header -->
+                <div class="text-center pt-12 pb-8">
+                    <div class="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-10 h-10 text-primary" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">مرحباً بك</h1>
+                    <p class="text-gray-500">أدخل رقم جوالك للمتابعة</p>
+                </div>
+
+                <!-- Phone Input -->
+                <div class="flex-1">
+                    <label class="block text-gray-700 font-medium mb-2">رقم الجوال</label>
+                    <div class="flex gap-2">
+                        <div class="bg-gray-100 border border-gray-200 rounded-xl px-4 py-4 flex items-center gap-2">
+                            <span class="text-xl">🇸🇦</span>
+                            <span class="font-bold text-gray-700">966+</span>
+                        </div>
+                        <input type="tel" placeholder="5xxxxxxxx" class="flex-1 border border-gray-200 rounded-xl px-4 py-4 text-lg focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" dir="ltr">
+                    </div>
+
+                    <button class="btn-animate w-full bg-primary text-white font-bold py-4 rounded-xl mt-6 text-lg">
+                        إرسال رمز التحقق
+                    </button>
+
+                    <div class="text-center mt-6">
+                        <a href="#" class="text-primary font-medium">الدخول كزائر</a>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <p class="text-center text-gray-400 text-sm pb-4">
+                    بالمتابعة، أنت توافق على <a href="#" class="text-primary">شروط الاستخدام</a>
+                </p>
+            </div>
+        </div>
+
+        <!-- 3. OTP Verification Screen -->
+        <div id="customer-otp" class="screen absolute inset-0 bg-white hidden">
+            <div class="flex flex-col h-full p-6">
+                <!-- Back Button -->
+                <button class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+                    <svg class="w-6 h-6 text-gray-600 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+
+                <!-- Header -->
+                <div class="text-center mb-8">
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">رمز التحقق</h1>
+                    <p class="text-gray-500">أدخل الرمز المرسل إلى</p>
+                    <p class="text-gray-800 font-bold mt-1" dir="ltr">+966 5xx xxx xxx</p>
+                </div>
+
+                <!-- OTP Inputs -->
+                <div class="flex justify-center gap-3 mb-6" dir="ltr">
+                    <input type="text" maxlength="1" class="otp-input" value="5">
+                    <input type="text" maxlength="1" class="otp-input" value="2">
+                    <input type="text" maxlength="1" class="otp-input">
+                    <input type="text" maxlength="1" class="otp-input">
+                </div>
+
+                <!-- Timer -->
+                <div class="text-center mb-6">
+                    <p class="text-gray-500">إعادة الإرسال خلال <span class="text-primary font-bold">00:45</span></p>
+                </div>
+
+                <!-- Verify Button -->
+                <button class="btn-animate w-full bg-primary text-white font-bold py-4 rounded-xl text-lg">
+                    تحقق
+                </button>
+
+                <!-- Resend Link -->
+                <button class="text-gray-400 font-medium mt-4 mx-auto" disabled>
+                    إعادة إرسال الرمز
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. Home Screen -->
+        <div id="customer-home" class="screen absolute inset-0 bg-background hidden flex flex-col">
+            <!-- Header -->
+            <div class="bg-white px-4 py-4 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-gray-500 text-sm">أهلاً بك</p>
+                        <h1 class="text-xl font-bold text-gray-800">محمد العبدالله</h1>
+                    </div>
+                    <button class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center relative">
+                        <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        <span class="absolute top-1 right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white"></span>
+                    </button>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="relative">
+                    <input type="text" placeholder="ابحث عن مسجد..." class="w-full bg-gray-100 rounded-xl py-3 px-4 pr-12 text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <svg class="w-5 h-5 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Map View -->
+            <div class="map-placeholder h-48 relative">
+                <div class="absolute inset-0 bg-blue-100/50"></div>
+                <!-- Map Pins -->
+                <div class="absolute top-1/4 left-1/3 w-8 h-8 bg-primary rounded-full flex items-center justify-center shadow-lg transform -translate-x-1/2 -translate-y-full">
+                    <span class="text-white text-sm">🕌</span>
+                    <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-full w-0 h-0 border-l-4 border-r-4 border-t-8 border-transparent border-t-primary"></div>
+                </div>
+                <div class="absolute top-1/2 right-1/4 w-8 h-8 bg-primary rounded-full flex items-center justify-center shadow-lg transform -translate-x-1/2 -translate-y-full">
+                    <span class="text-white text-sm">🕌</span>
+                    <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-full w-0 h-0 border-l-4 border-r-4 border-t-8 border-transparent border-t-primary"></div>
+                </div>
+                <div class="absolute bottom-1/4 left-1/2 w-8 h-8 bg-secondary rounded-full flex items-center justify-center shadow-lg transform -translate-x-1/2 -translate-y-full">
+                    <span class="text-white text-sm">📍</span>
+                </div>
+
+                <!-- View Toggle -->
+                <div class="absolute bottom-3 left-3 bg-white rounded-lg shadow-md flex overflow-hidden">
+                    <button class="px-3 py-2 text-xs font-bold text-white bg-primary">خريطة</button>
+                    <button class="px-3 py-2 text-xs font-bold text-gray-600">قائمة</button>
+                </div>
+            </div>
+
+            <!-- Mosque List -->
+            <div class="flex-1 overflow-y-auto px-4 py-4">
+                <h2 class="font-bold text-gray-800 mb-3">المساجد القريبة</h2>
+
+                <!-- Mosque Card 1 -->
+                <div class="card-hover bg-white rounded-2xl p-4 shadow-sm mb-3">
+                    <div class="flex items-start gap-3">
+                        <div class="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <span class="text-2xl">🕌</span>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-bold text-gray-800">مسجد الملك فهد</h3>
+                            <p class="text-gray-500 text-sm">حي النرجس، الرياض</p>
+                            <p class="text-primary text-sm font-medium mt-1">1.2 كم</p>
+                        </div>
+                        <button class="btn-animate bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold">
+                            اطلب الآن
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mosque Card 2 -->
+                <div class="card-hover bg-white rounded-2xl p-4 shadow-sm mb-3">
+                    <div class="flex items-start gap-3">
+                        <div class="w-14 h-14 bg-secondary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <span class="text-2xl">🕌</span>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-bold text-gray-800">مسجد الراجحي</h3>
+                            <p class="text-gray-500 text-sm">حي الياسمين، الرياض</p>
+                            <p class="text-primary text-sm font-medium mt-1">2.5 كم</p>
+                        </div>
+                        <button class="btn-animate bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold">
+                            اطلب الآن
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mosque Card 3 -->
+                <div class="card-hover bg-white rounded-2xl p-4 shadow-sm mb-3">
+                    <div class="flex items-start gap-3">
+                        <div class="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <span class="text-2xl">🕌</span>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-bold text-gray-800">مسجد العزيز</h3>
+                            <p class="text-gray-500 text-sm">حي الملقا، الرياض</p>
+                            <p class="text-primary text-sm font-medium mt-1">3.1 كم</p>
+                        </div>
+                        <button class="btn-animate bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold">
+                            اطلب الآن
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="bg-white border-t border-gray-100 px-6 py-3 flex justify-around">
+                <button class="nav-item active flex flex-col items-center gap-1">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                    </svg>
+                    <span class="text-xs font-medium">الرئيسية</span>
+                </button>
+                <button class="nav-item flex flex-col items-center gap-1 text-gray-400">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                    </svg>
+                    <span class="text-xs font-medium">طلباتي</span>
+                </button>
+                <button class="nav-item flex flex-col items-center gap-1 text-gray-400">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
+                    <span class="text-xs font-medium">حسابي</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. Mosque Details / Order Screen -->
+        <div id="customer-mosque" class="screen absolute inset-0 bg-background hidden flex flex-col">
+            <!-- Header -->
+            <div class="bg-primary text-white px-4 py-4 flex items-center gap-3">
+                <button class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <h1 class="text-lg font-bold">تفاصيل المسجد</h1>
+            </div>
+
+            <!-- Content -->
+            <div class="flex-1 overflow-y-auto">
+                <!-- Mosque Info -->
+                <div class="bg-white p-4 mb-2">
+                    <div class="flex items-start gap-3 mb-4">
+                        <div class="w-16 h-16 bg-primary/10 rounded-xl flex items-center justify-center">
+                            <span class="text-3xl">🕌</span>
+                        </div>
+                        <div class="flex-1">
+                            <h2 class="text-xl font-bold text-gray-800">مسجد الملك فهد</h2>
+                            <p class="text-gray-500">حي النرجس، شارع الأمير محمد بن سلمان</p>
+                            <p class="text-gray-500">الرياض 12345</p>
+                        </div>
+                    </div>
+
+                    <!-- Mini Map -->
+                    <div class="map-placeholder h-24 rounded-xl relative overflow-hidden">
+                        <div class="absolute inset-0 bg-blue-100/50 flex items-center justify-center">
+                            <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center shadow-lg">
+                                <span class="text-white text-sm">📍</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product Selection -->
+                <div class="bg-white p-4 mb-2">
+                    <h3 class="font-bold text-gray-800 mb-4">اختر نوع المياه</h3>
+
+                    <!-- Water Type Cards -->
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="border-2 border-primary bg-primary/5 rounded-xl p-4 text-center cursor-pointer">
+                            <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                                <span class="text-2xl">💧</span>
+                            </div>
+                            <h4 class="font-bold text-gray-800">ماء زمزم</h4>
+                            <p class="text-primary font-bold mt-1">50 ر.س</p>
+                            <p class="text-gray-400 text-xs">للكرتون</p>
+                        </div>
+                        <div class="border-2 border-gray-200 rounded-xl p-4 text-center cursor-pointer hover:border-primary/50 transition-all">
+                            <div class="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-2">
+                                <span class="text-2xl">🧊</span>
+                            </div>
+                            <h4 class="font-bold text-gray-800">مياه معدنية</h4>
+                            <p class="text-primary font-bold mt-1">25 ر.س</p>
+                            <p class="text-gray-400 text-xs">للكرتون</p>
+                        </div>
+                    </div>
+
+                    <!-- Quantity Selector -->
+                    <h3 class="font-bold text-gray-800 mb-3">الكمية (كرتون)</h3>
+                    <div class="flex items-center justify-center gap-4 bg-gray-100 rounded-xl py-3">
+                        <button class="w-12 h-12 bg-white rounded-full shadow flex items-center justify-center text-2xl font-bold text-primary">−</button>
+                        <span class="text-3xl font-bold text-gray-800 w-12 text-center">3</span>
+                        <button class="w-12 h-12 bg-primary rounded-full shadow flex items-center justify-center text-2xl font-bold text-white">+</button>
+                    </div>
+                </div>
+
+                <!-- Price Summary -->
+                <div class="bg-white p-4">
+                    <div class="flex justify-between items-center text-gray-600 mb-2">
+                        <span>سعر الوحدة</span>
+                        <span>50 ر.س</span>
+                    </div>
+                    <div class="flex justify-between items-center text-gray-600 mb-2">
+                        <span>الكمية</span>
+                        <span>× 3</span>
+                    </div>
+                    <div class="border-t border-gray-100 my-3"></div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-gray-800 text-lg">المجموع</span>
+                        <span class="font-bold text-primary text-2xl">150 ر.س</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add to Cart Button -->
+            <div class="bg-white border-t border-gray-100 p-4">
+                <button class="btn-animate w-full bg-primary text-white font-bold py-4 rounded-xl text-lg flex items-center justify-center gap-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                    أضف للسلة
+                </button>
+            </div>
+        </div>
+
+        <!-- 6. Cart / Checkout Screen -->
+        <div id="customer-cart" class="screen absolute inset-0 bg-background hidden flex flex-col">
+            <!-- Header -->
+            <div class="bg-white px-4 py-4 shadow-sm flex items-center gap-3">
+                <button class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6 text-gray-600 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <h1 class="text-lg font-bold text-gray-800">السلة والدفع</h1>
+            </div>
+
+            <!-- Content -->
+            <div class="flex-1 overflow-y-auto">
+                <!-- Order Summary -->
+                <div class="bg-white p-4 mb-2">
+                    <h3 class="font-bold text-gray-800 mb-4">ملخص الطلب</h3>
+
+                    <div class="flex items-center gap-3 bg-gray-50 rounded-xl p-3 mb-3">
+                        <div class="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                            <span class="text-xl">🕌</span>
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-gray-800">مسجد الملك فهد</h4>
+                            <p class="text-gray-500 text-sm">حي النرجس، الرياض</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg">💧</span>
+                                <span class="text-gray-700">ماء زمزم</span>
+                            </div>
+                            <span class="text-gray-600">3 × 50 ر.س</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Price Breakdown -->
+                <div class="bg-white p-4 mb-2">
+                    <h3 class="font-bold text-gray-800 mb-4">تفاصيل السعر</h3>
+                    <div class="space-y-2 text-gray-600">
+                        <div class="flex justify-between">
+                            <span>المجموع الفرعي</span>
+                            <span>150 ر.س</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>رسوم التوصيل</span>
+                            <span>15 ر.س</span>
+                        </div>
+                        <div class="flex justify-between text-green-600">
+                            <span>خصم</span>
+                            <span>- 0 ر.س</span>
+                        </div>
+                    </div>
+                    <div class="border-t border-gray-100 mt-3 pt-3">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-gray-800 text-lg">الإجمالي</span>
+                            <span class="font-bold text-primary text-2xl">165 ر.س</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Methods -->
+                <div class="bg-white p-4">
+                    <h3 class="font-bold text-gray-800 mb-4">طريقة الدفع</h3>
+
+                    <div class="space-y-3">
+                        <!-- Mada -->
+                        <label class="flex items-center gap-3 border-2 border-primary bg-primary/5 rounded-xl p-4 cursor-pointer">
+                            <input type="radio" name="payment" checked class="w-5 h-5 text-primary">
+                            <div class="w-12 h-8 bg-white rounded flex items-center justify-center text-xs font-bold text-purple-700 border">mada</div>
+                            <span class="font-medium text-gray-800">بطاقة مدى</span>
+                        </label>
+
+                        <!-- Visa/MC -->
+                        <label class="flex items-center gap-3 border-2 border-gray-200 rounded-xl p-4 cursor-pointer hover:border-primary/50 transition-all">
+                            <input type="radio" name="payment" class="w-5 h-5 text-primary">
+                            <div class="flex gap-1">
+                                <div class="w-8 h-5 bg-blue-600 rounded text-white text-xs flex items-center justify-center font-bold">V</div>
+                                <div class="w-8 h-5 bg-red-500 rounded text-white text-xs flex items-center justify-center font-bold">MC</div>
+                            </div>
+                            <span class="font-medium text-gray-800">فيزا / ماستركارد</span>
+                        </label>
+
+                        <!-- Apple Pay -->
+                        <label class="flex items-center gap-3 border-2 border-gray-200 rounded-xl p-4 cursor-pointer hover:border-primary/50 transition-all">
+                            <input type="radio" name="payment" class="w-5 h-5 text-primary">
+                            <div class="w-12 h-8 bg-black rounded flex items-center justify-center text-white text-xs font-bold"> Pay</div>
+                            <span class="font-medium text-gray-800">Apple Pay</span>
+                        </label>
+                    </div>
+
+                    <!-- Card Input Fields -->
+                    <div class="mt-4 space-y-3">
+                        <input type="text" placeholder="رقم البطاقة" class="w-full border border-gray-200 rounded-xl px-4 py-3 focus:border-primary focus:outline-none" dir="ltr">
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="text" placeholder="MM/YY" class="border border-gray-200 rounded-xl px-4 py-3 focus:border-primary focus:outline-none" dir="ltr">
+                            <input type="text" placeholder="CVV" class="border border-gray-200 rounded-xl px-4 py-3 focus:border-primary focus:outline-none" dir="ltr">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Confirm Button -->
+            <div class="bg-white border-t border-gray-100 p-4">
+                <button class="btn-animate w-full bg-secondary text-white font-bold py-4 rounded-xl text-lg">
+                    تأكيد الطلب - 165 ر.س
+                </button>
+            </div>
+        </div>
+
+        <!-- 7. Order Tracking Screen -->
+        <div id="customer-tracking" class="screen absolute inset-0 bg-background hidden flex flex-col">
+            <!-- Header -->
+            <div class="bg-primary text-white px-4 py-4 flex items-center gap-3">
+                <button class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div>
+                    <h1 class="text-lg font-bold">تتبع الطلب</h1>
+                    <p class="text-white/80 text-sm">طلب #12345</p>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="flex-1 overflow-y-auto">
+                <!-- Map -->
+                <div class="map-placeholder h-48 relative">
+                    <div class="absolute inset-0 bg-blue-100/50"></div>
+                    <!-- Driver Location -->
+                    <div class="absolute top-1/3 left-1/2 transform -translate-x-1/2">
+                        <div class="w-10 h-10 bg-secondary rounded-full flex items-center justify-center shadow-lg animate-pulse">
+                            <span class="text-xl">🚗</span>
+                        </div>
+                    </div>
+                    <!-- Destination -->
+                    <div class="absolute bottom-1/4 right-1/4 w-8 h-8 bg-primary rounded-full flex items-center justify-center shadow-lg">
+                        <span class="text-sm">🕌</span>
+                    </div>
+                </div>
+
+                <!-- Order Info -->
+                <div class="bg-white p-4 mb-2">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-gray-500">رقم الطلب</span>
+                        <span class="font-bold text-gray-800">#12345</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500">تاريخ الطلب</span>
+                        <span class="font-medium text-gray-700">15 يناير 2025، 2:30 م</span>
+                    </div>
+                </div>
+
+                <!-- Status Timeline -->
+                <div class="bg-white p-4 mb-2">
+                    <h3 class="font-bold text-gray-800 mb-4">حالة الطلب</h3>
+
+                    <div class="relative pr-8">
+                        <!-- Timeline Line -->
+                        <div class="absolute right-3 top-0 bottom-0 w-0.5 bg-gray-200"></div>
+
+                        <!-- Step 1 - Done -->
+                        <div class="relative mb-6">
+                            <div class="absolute right-0 w-6 h-6 bg-secondary rounded-full flex items-center justify-center">
+                                <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                </svg>
+                            </div>
+                            <div class="mr-10">
+                                <h4 class="font-bold text-gray-800">تم استلام الطلب</h4>
+                                <p class="text-gray-500 text-sm">2:30 م</p>
+                            </div>
+                        </div>
+
+                        <!-- Step 2 - Done -->
+                        <div class="relative mb-6">
+                            <div class="absolute right-0 w-6 h-6 bg-secondary rounded-full flex items-center justify-center">
+                                <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                </svg>
+                            </div>
+                            <div class="mr-10">
+                                <h4 class="font-bold text-gray-800">جاري التجهيز</h4>
+                                <p class="text-gray-500 text-sm">2:45 م</p>
+                            </div>
+                        </div>
+
+                        <!-- Step 3 - In Progress -->
+                        <div class="relative mb-6">
+                            <div class="absolute right-0 w-6 h-6 bg-status-ongoing rounded-full flex items-center justify-center animate-pulse">
+                                <div class="w-2 h-2 bg-white rounded-full"></div>
+                            </div>
+                            <div class="mr-10">
+                                <h4 class="font-bold text-status-ongoing">في الطريق</h4>
+                                <p class="text-gray-500 text-sm">الوصول المتوقع: 3:15 م</p>
+                            </div>
+                        </div>
+
+                        <!-- Step 4 - Pending -->
+                        <div class="relative">
+                            <div class="absolute right-0 w-6 h-6 bg-gray-200 rounded-full flex items-center justify-center">
+                                <div class="w-2 h-2 bg-gray-400 rounded-full"></div>
+                            </div>
+                            <div class="mr-10">
+                                <h4 class="font-medium text-gray-400">تم التوصيل</h4>
+                                <p class="text-gray-400 text-sm">قريباً</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Driver Info -->
+                <div class="bg-white p-4">
+                    <h3 class="font-bold text-gray-800 mb-3">معلومات السائق</h3>
+                    <div class="flex items-center gap-3">
+                        <div class="w-14 h-14 bg-gray-200 rounded-full flex items-center justify-center">
+                            <span class="text-2xl">👤</span>
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-gray-800">أحمد محمد</h4>
+                            <p class="text-gray-500 text-sm">تويوتا هايلكس - أبيض</p>
+                            <p class="text-gray-500 text-sm" dir="ltr">ABC 1234</p>
+                        </div>
+                        <button class="btn-animate w-12 h-12 bg-secondary rounded-full flex items-center justify-center">
+                            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Call Driver Button -->
+            <div class="bg-white border-t border-gray-100 p-4">
+                <button class="btn-animate w-full bg-primary text-white font-bold py-4 rounded-xl text-lg flex items-center justify-center gap-2">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+                    </svg>
+                    اتصل بالسائق
+                </button>
+            </div>
+        </div>
+
+        <!-- 8. Order Completed Screen -->
+        <div id="customer-completed" class="screen absolute inset-0 bg-white hidden flex flex-col">
+            <!-- Content -->
+            <div class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                <!-- Success Icon -->
+                <div class="success-check w-24 h-24 bg-secondary rounded-full flex items-center justify-center mb-6">
+                    <svg class="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                    </svg>
+                </div>
+
+                <h1 class="text-2xl font-bold text-gray-800 mb-2">تم التوصيل بنجاح!</h1>
+                <p class="text-gray-500 mb-6">شكراً لك على استخدام سبيل الماء</p>
+
+                <!-- Delivery Photo -->
+                <div class="w-full bg-gray-100 rounded-2xl p-4 mb-6">
+                    <p class="text-gray-500 text-sm mb-3">صورة إثبات التسليم</p>
+                    <div class="bg-gray-200 h-40 rounded-xl flex items-center justify-center">
+                        <span class="text-4xl">📸</span>
+                    </div>
+                </div>
+
+                <!-- Order Summary -->
+                <div class="w-full bg-gray-50 rounded-2xl p-4 text-right">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-gray-500">رقم الطلب</span>
+                        <span class="font-bold text-gray-800">#12345</span>
+                    </div>
+                    <div class="flex justify-between mb-2">
+                        <span class="text-gray-500">المسجد</span>
+                        <span class="font-medium text-gray-700">مسجد الملك فهد</span>
+                    </div>
+                    <div class="flex justify-between mb-2">
+                        <span class="text-gray-500">المنتجات</span>
+                        <span class="font-medium text-gray-700">3 كرتون ماء زمزم</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">الإجمالي</span>
+                        <span class="font-bold text-primary">165 ر.س</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="p-4 space-y-3">
+                <button class="btn-animate w-full bg-white border-2 border-primary text-primary font-bold py-4 rounded-xl text-lg flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    تحميل الفاتورة
+                </button>
+                <button class="btn-animate w-full bg-primary text-white font-bold py-4 rounded-xl text-lg">
+                    طلب جديد
+                </button>
+            </div>
+        </div>
+
+        <!-- 9. My Orders Screen -->
+        <div id="customer-orders" class="screen absolute inset-0 bg-background hidden flex flex-col">
+            <!-- Header -->
+            <div class="bg-white px-4 py-4 shadow-sm">
+                <h1 class="text-xl font-bold text-gray-800 text-center">طلباتي</h1>
+            </div>
+
+            <!-- Tabs -->
+            <div class="bg-white px-4 py-2 flex gap-2 border-b">
+                <button class="flex-1 py-2 text-center font-bold text-primary border-b-2 border-primary">الحالية</button>
+                <button class="flex-1 py-2 text-center font-medium text-gray-400">السابقة</button>
+            </div>
+
+            <!-- Orders List -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-3">
+                <!-- Active Order -->
+                <div class="card-hover bg-white rounded-2xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="font-bold text-gray-800">#12345</h3>
+                            <p class="text-gray-500 text-sm">15 يناير 2025</p>
+                        </div>
+                        <span class="px-3 py-1 bg-status-ongoing/10 text-status-ongoing text-sm font-bold rounded-full">جاري التوصيل</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-600 mb-3">
+                        <span>🕌</span>
+                        <span>مسجد الملك فهد</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-600 mb-3">
+                        <span>💧</span>
+                        <span>3 كرتون ماء زمزم</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-3 border-t border-gray-100">
+                        <span class="font-bold text-primary text-lg">165 ر.س</span>
+                        <button class="text-primary font-medium">تتبع الطلب ←</button>
+                    </div>
+                </div>
+
+                <!-- Completed Order -->
+                <div class="card-hover bg-white rounded-2xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="font-bold text-gray-800">#12340</h3>
+                            <p class="text-gray-500 text-sm">10 يناير 2025</p>
+                        </div>
+                        <span class="px-3 py-1 bg-status-done/10 text-status-done text-sm font-bold rounded-full">مكتمل</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-600 mb-3">
+                        <span>🕌</span>
+                        <span>مسجد الراجحي</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-600 mb-3">
+                        <span>🧊</span>
+                        <span>5 كرتون مياه معدنية</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-3 border-t border-gray-100">
+                        <span class="font-bold text-primary text-lg">140 ر.س</span>
+                        <button class="text-primary font-medium">عرض التفاصيل ←</button>
+                    </div>
+                </div>
+
+                <!-- Cancelled Order -->
+                <div class="card-hover bg-white rounded-2xl p-4 shadow-sm opacity-75">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="font-bold text-gray-800">#12335</h3>
+                            <p class="text-gray-500 text-sm">5 يناير 2025</p>
+                        </div>
+                        <span class="px-3 py-1 bg-status-cancelled/10 text-status-cancelled text-sm font-bold rounded-full">ملغي</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-600 mb-3">
+                        <span>🕌</span>
+                        <span>مسجد العزيز</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-3 border-t border-gray-100">
+                        <span class="font-bold text-gray-400 text-lg">200 ر.س</span>
+                        <button class="text-gray-400 font-medium">عرض التفاصيل ←</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="bg-white border-t border-gray-100 px-6 py-3 flex justify-around">
+                <button class="nav-item flex flex-col items-center gap-1 text-gray-400">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                    </svg>
+                    <span class="text-xs font-medium">الرئيسية</span>
+                </button>
+                <button class="nav-item active flex flex-col items-center gap-1">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                    </svg>
+                    <span class="text-xs font-medium">طلباتي</span>
+                </button>
+                <button class="nav-item flex flex-col items-center gap-1 text-gray-400">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
+                    <span class="text-xs font-medium">حسابي</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 10. Profile Screen -->
+        <div id="customer-profile" class="screen absolute inset-0 bg-background hidden flex flex-col">
+            <!-- Header -->
+            <div class="bg-primary text-white px-4 py-8 text-center">
+                <div class="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span class="text-5xl">👤</span>
+                </div>
+                <h1 class="text-xl font-bold">محمد العبدالله</h1>
+                <p class="text-white/80" dir="ltr">+966 5xx xxx xxx</p>
+            </div>
+
+            <!-- Menu Items -->
+            <div class="flex-1 bg-white -mt-4 rounded-t-3xl p-4">
+                <div class="space-y-2">
+                    <!-- Edit Profile -->
+                    <button class="w-full flex items-center gap-4 p-4 hover:bg-gray-50 rounded-xl transition-all">
+                        <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 text-right">
+                            <h3 class="font-bold text-gray-800">تعديل الملف الشخصي</h3>
+                            <p class="text-gray-500 text-sm">الاسم، رقم الجوال</p>
+                        </div>
+                        <svg class="w-5 h-5 text-gray-400 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                    </button>
+
+                    <!-- My Orders -->
+                    <button class="w-full flex items-center gap-4 p-4 hover:bg-gray-50 rounded-xl transition-all">
+                        <div class="w-12 h-12 bg-secondary/10 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 text-right">
+                            <h3 class="font-bold text-gray-800">طلباتي</h3>
+                            <p class="text-gray-500 text-sm">عرض جميع الطلبات</p>
+                        </div>
+                        <svg class="w-5 h-5 text-gray-400 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                    </button>
+
+                    <!-- Invoices -->
+                    <button class="w-full flex items-center gap-4 p-4 hover:bg-gray-50 rounded-xl transition-all">
+                        <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 text-right">
+                            <h3 class="font-bold text-gray-800">الفواتير</h3>
+                            <p class="text-gray-500 text-sm">تحميل الفواتير السابقة</p>
+                        </div>
+                        <svg class="w-5 h-5 text-gray-400 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                    </button>
+
+                    <!-- Settings -->
+                    <button class="w-full flex items-center gap-4 p-4 hover:bg-gray-50 rounded-xl transition-all">
+                        <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 text-right">
+                            <h3 class="font-bold text-gray-800">الإعدادات</h3>
+                            <p class="text-gray-500 text-sm">اللغة، الإشعارات</p>
+                        </div>
+                        <svg class="w-5 h-5 text-gray-400 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                    </button>
+
+                    <!-- Logout -->
+                    <button class="w-full flex items-center gap-4 p-4 hover:bg-red-50 rounded-xl transition-all mt-4">
+                        <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 text-right">
+                            <h3 class="font-bold text-red-600">تسجيل خروج</h3>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="bg-white border-t border-gray-100 px-6 py-3 flex justify-around">
+                <button class="nav-item flex flex-col items-center gap-1 text-gray-400">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                    </svg>
+                    <span class="text-xs font-medium">الرئيسية</span>
+                </button>
+                <button class="nav-item flex flex-col items-center gap-1 text-gray-400">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                    </svg>
+                    <span class="text-xs font-medium">طلباتي</span>
+                </button>
+                <button class="nav-item active flex flex-col items-center gap-1">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
+                    <span class="text-xs font-medium">حسابي</span>
+                </button>
+            </div>
+        </div>
+
+
+        <!-- ========== DRIVER APP SCREENS ========== -->
+
+        <!-- Driver 1. Login Screen -->
+        <div id="driver-login" class="screen absolute inset-0 bg-white hidden">
+            <div class="flex flex-col h-full p-6">
+                <!-- Header -->
+                <div class="text-center pt-12 pb-8">
+                    <div class="w-20 h-20 bg-secondary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-10 h-10 text-secondary" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">تطبيق السائق</h1>
+                    <p class="text-gray-500">سبيل الماء</p>
+                </div>
+
+                <!-- Login Form -->
+                <div class="flex-1">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 font-medium mb-2">رقم الموظف أو الجوال</label>
+                        <input type="text" placeholder="أدخل رقم الموظف" class="w-full border border-gray-200 rounded-xl px-4 py-4 text-lg focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-all">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-gray-700 font-medium mb-2">كلمة المرور</label>
+                        <input type="password" placeholder="••••••••" class="w-full border border-gray-200 rounded-xl px-4 py-4 text-lg focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-all">
+                    </div>
+
+                    <button class="btn-animate w-full bg-secondary text-white font-bold py-4 rounded-xl mt-4 text-lg">
+                        دخول
+                    </button>
+
+                    <div class="text-center mt-4">
+                        <a href="#" class="text-secondary font-medium">نسيت كلمة المرور؟</a>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <p class="text-center text-gray-400 text-sm pb-4">
+                    تطبيق السائقين - سبيل الماء v1.0
+                </p>
+            </div>
+        </div>
+
+        <!-- Driver 2. Home / Orders List -->
+        <div id="driver-home" class="screen absolute inset-0 bg-background hidden flex flex-col">
+            <!-- Header -->
+            <div class="bg-secondary text-white px-4 py-4">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                            <span class="text-2xl">👷</span>
+                        </div>
+                        <div>
+                            <p class="text-white/80 text-sm">مرحباً</p>
+                            <h1 class="text-lg font-bold">أحمد محمد</h1>
+                        </div>
+                    </div>
+
+                    <!-- Online Toggle -->
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm">متصل</span>
+                        <button class="toggle-switch active w-12 h-7 bg-white/30 rounded-full relative pulse-green">
+                            <div class="toggle-dot absolute top-1 right-1 w-5 h-5 bg-white rounded-full shadow"></div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div class="flex justify-around bg-white/10 rounded-xl py-3">
+                    <div class="text-center">
+                        <p class="text-2xl font-bold">3</p>
+                        <p class="text-white/80 text-xs">طلبات</p>
+                    </div>
+                    <div class="w-px bg-white/20"></div>
+                    <div class="text-center">
+                        <p class="text-2xl font-bold">2</p>
+                        <p class="text-white/80 text-xs">مكتمل</p>
+                    </div>
+                    <div class="w-px bg-white/20"></div>
+                    <div class="text-center">
+                        <p class="text-2xl font-bold">1</p>
+                        <p class="text-white/80 text-xs">جاري</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="bg-white px-2 py-2 flex gap-1 shadow-sm">
+                <button class="flex-1 py-2 text-center text-sm font-bold text-white bg-secondary rounded-lg">طلبات جديدة</button>
+                <button class="flex-1 py-2 text-center text-sm font-medium text-gray-500">جاري التوصيل</button>
+                <button class="flex-1 py-2 text-center text-sm font-medium text-gray-500">مكتمل</button>
+            </div>
+
+            <!-- Orders List -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-3">
+                <!-- New Order Card -->
+                <div class="card-hover bg-white rounded-2xl p-4 shadow-sm border-r-4 border-status-new">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="font-bold text-gray-800">#12346</h3>
+                            <p class="text-gray-500 text-sm">منذ 5 دقائق</p>
+                        </div>
+                        <span class="px-3 py-1 bg-status-new/10 text-status-new text-sm font-bold rounded-full">جديد</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-gray-600 mb-2">
+                        <span>🕌</span>
+                        <span class="font-medium">مسجد الملك فهد</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-500 text-sm mb-3">
+                        <span>📍</span>
+                        <span>حي النرجس، الرياض</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-600 mb-4">
+                        <span>💧</span>
+                        <span>2 كرتون ماء زمزم</span>
+                    </div>
+
+                    <button class="btn-animate w-full bg-secondary text-white font-bold py-3 rounded-xl">
+                        قبول الطلب
+                    </button>
+                </div>
+
+                <!-- In Progress Order Card -->
+                <div class="card-hover bg-white rounded-2xl p-4 shadow-sm border-r-4 border-status-ongoing">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="font-bold text-gray-800">#12345</h3>
+                            <p class="text-gray-500 text-sm">منذ 20 دقيقة</p>
+                        </div>
+                        <span class="px-3 py-1 bg-status-ongoing/10 text-status-ongoing text-sm font-bold rounded-full">جاري</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-gray-600 mb-2">
+                        <span>🕌</span>
+                        <span class="font-medium">مسجد الراجحي</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-500 text-sm mb-3">
+                        <span>📍</span>
+                        <span>حي الياسمين، الرياض</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-600 mb-4">
+                        <span>🧊</span>
+                        <span>5 كرتون مياه معدنية</span>
+                    </div>
+
+                    <button class="btn-animate w-full bg-primary text-white font-bold py-3 rounded-xl">
+                        عرض التفاصيل
+                    </button>
+                </div>
+
+                <!-- Completed Order Card -->
+                <div class="card-hover bg-white rounded-2xl p-4 shadow-sm border-r-4 border-status-done opacity-75">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="font-bold text-gray-800">#12340</h3>
+                            <p class="text-gray-500 text-sm">اليوم، 10:30 ص</p>
+                        </div>
+                        <span class="px-3 py-1 bg-status-done/10 text-status-done text-sm font-bold rounded-full">مكتمل</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-gray-600 mb-2">
+                        <span>🕌</span>
+                        <span class="font-medium">مسجد العزيز</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-600">
+                        <span>💧</span>
+                        <span>3 كرتون ماء زمزم</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Driver 3. Order Details Screen -->
+        <div id="driver-details" class="screen absolute inset-0 bg-background hidden flex flex-col">
+            <!-- Header -->
+            <div class="bg-secondary text-white px-4 py-4 flex items-center gap-3">
+                <button class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div>
+                    <h1 class="text-lg font-bold">تفاصيل الطلب</h1>
+                    <p class="text-white/80 text-sm">#12345</p>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="flex-1 overflow-y-auto">
+                <!-- Status Badge -->
+                <div class="bg-white p-4 mb-2 flex items-center justify-between">
+                    <span class="text-gray-600">حالة الطلب</span>
+                    <span class="px-4 py-2 bg-status-ongoing/10 text-status-ongoing font-bold rounded-full">جاري التوصيل</span>
+                </div>
+
+                <!-- Mosque Info -->
+                <div class="bg-white p-4 mb-2">
+                    <h3 class="font-bold text-gray-800 mb-3">معلومات المسجد</h3>
+                    <div class="flex items-start gap-3 mb-4">
+                        <div class="w-14 h-14 bg-secondary/10 rounded-xl flex items-center justify-center">
+                            <span class="text-2xl">🕌</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-800">مسجد الراجحي</h4>
+                            <p class="text-gray-500">حي الياسمين، شارع الأمير سلطان</p>
+                            <p class="text-gray-500">الرياض 12456</p>
+                        </div>
+                    </div>
+
+                    <!-- Map -->
+                    <div class="map-placeholder h-32 rounded-xl relative overflow-hidden mb-3">
+                        <div class="absolute inset-0 bg-blue-100/50 flex items-center justify-center">
+                            <div class="w-10 h-10 bg-secondary rounded-full flex items-center justify-center shadow-lg">
+                                <span class="text-white">🕌</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn-animate w-full bg-primary text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                        </svg>
+                        فتح في الخرائط
+                    </button>
+                </div>
+
+                <!-- Items -->
+                <div class="bg-white p-4 mb-2">
+                    <h3 class="font-bold text-gray-800 mb-3">المنتجات</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between bg-gray-50 rounded-xl p-3">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">🧊</span>
+                                <span class="font-medium text-gray-800">مياه معدنية</span>
+                            </div>
+                            <span class="font-bold text-gray-800">× 5 كرتون</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div class="bg-white p-4 mb-2">
+                    <h3 class="font-bold text-gray-800 mb-3">ملاحظات العميل</h3>
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-3">
+                        <p class="text-gray-700">يرجى التوصيل للباب الخلفي للمسجد</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="bg-white border-t border-gray-100 p-4 space-y-3">
+                <button class="btn-animate w-full bg-status-ongoing text-white font-bold py-4 rounded-xl text-lg">
+                    بدأت التوصيل
+                </button>
+                <button class="btn-animate w-full bg-secondary text-white font-bold py-4 rounded-xl text-lg">
+                    تم التوصيل
+                </button>
+            </div>
+        </div>
+
+        <!-- Driver 4. Delivery Confirmation Screen -->
+        <div id="driver-confirm" class="screen absolute inset-0 bg-background hidden flex flex-col">
+            <!-- Header -->
+            <div class="bg-secondary text-white px-4 py-4 flex items-center gap-3">
+                <button class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <h1 class="text-lg font-bold">تأكيد التسليم</h1>
+            </div>
+
+            <!-- Content -->
+            <div class="flex-1 overflow-y-auto p-4">
+                <!-- Camera Upload Area -->
+                <div class="bg-white rounded-2xl p-6 mb-4">
+                    <h3 class="font-bold text-gray-800 text-center mb-4">صورة إثبات التسليم</h3>
+
+                    <div class="border-2 border-dashed border-gray-300 rounded-2xl h-64 flex flex-col items-center justify-center bg-gray-50 cursor-pointer hover:border-secondary hover:bg-secondary/5 transition-all">
+                        <div class="w-20 h-20 bg-secondary/10 rounded-full flex items-center justify-center mb-4">
+                            <svg class="w-10 h-10 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </div>
+                        <p class="text-secondary font-bold mb-1">التقط صورة إثبات التسليم</p>
+                        <p class="text-gray-400 text-sm">اضغط لفتح الكاميرا</p>
+                    </div>
+                </div>
+
+                <!-- Photo Preview (hidden by default, shown after capture) -->
+                <div class="bg-white rounded-2xl p-4 mb-4 hidden">
+                    <div class="relative">
+                        <div class="bg-gray-200 h-48 rounded-xl flex items-center justify-center">
+                            <span class="text-4xl">📸</span>
+                        </div>
+                        <button class="absolute top-2 left-2 w-8 h-8 bg-red-500 text-white rounded-full flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div class="bg-white rounded-2xl p-4">
+                    <h3 class="font-bold text-gray-800 mb-3">ملاحظات (اختياري)</h3>
+                    <textarea placeholder="أضف ملاحظات حول التسليم..." class="w-full border border-gray-200 rounded-xl px-4 py-3 h-24 resize-none focus:border-secondary focus:outline-none"></textarea>
+                </div>
+            </div>
+
+            <!-- Confirm Button -->
+            <div class="bg-white border-t border-gray-100 p-4">
+                <button class="btn-animate w-full bg-secondary text-white font-bold py-4 rounded-xl text-lg flex items-center justify-center gap-2">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                    </svg>
+                    تأكيد التسليم
+                </button>
+            </div>
+        </div>
+
+        <!-- Driver 5. Delivery Success Screen -->
+        <div id="driver-success" class="screen absolute inset-0 bg-white hidden flex flex-col items-center justify-center p-6 text-center">
+            <!-- Success Icon -->
+            <div class="success-check w-32 h-32 bg-secondary rounded-full flex items-center justify-center mb-8">
+                <svg class="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                </svg>
+            </div>
+
+            <h1 class="text-3xl font-bold text-gray-800 mb-3">تم التسليم بنجاح!</h1>
+            <p class="text-gray-500 text-lg mb-2">الطلب #12345</p>
+            <p class="text-gray-400 mb-8">تم تسجيل وقت التسليم وصورة الإثبات</p>
+
+            <!-- Stats Summary -->
+            <div class="w-full bg-gray-50 rounded-2xl p-6 mb-8">
+                <h3 class="font-bold text-gray-800 mb-4">إحصائيات اليوم</h3>
+                <div class="flex justify-around">
+                    <div class="text-center">
+                        <p class="text-3xl font-bold text-secondary">3</p>
+                        <p class="text-gray-500 text-sm">طلبات مكتملة</p>
+                    </div>
+                    <div class="w-px bg-gray-200"></div>
+                    <div class="text-center">
+                        <p class="text-3xl font-bold text-primary">0</p>
+                        <p class="text-gray-500 text-sm">طلبات متبقية</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Return Button -->
+            <button class="btn-animate w-full bg-secondary text-white font-bold py-4 rounded-xl text-lg">
+                العودة للطلبات
+            </button>
+        </div>
+
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // Screen data
+        const customerScreens = [
+            { id: 'customer-splash', title: 'شاشة البداية' },
+            { id: 'customer-login', title: 'تسجيل الدخول' },
+            { id: 'customer-otp', title: 'رمز التحقق' },
+            { id: 'customer-home', title: 'الرئيسية' },
+            { id: 'customer-mosque', title: 'تفاصيل المسجد والطلب' },
+            { id: 'customer-cart', title: 'السلة والدفع' },
+            { id: 'customer-tracking', title: 'تتبع الطلب' },
+            { id: 'customer-completed', title: 'تم التوصيل' },
+            { id: 'customer-orders', title: 'طلباتي' },
+            { id: 'customer-profile', title: 'حسابي' }
+        ];
+
+        const driverScreens = [
+            { id: 'driver-login', title: 'تسجيل الدخول' },
+            { id: 'driver-home', title: 'قائمة الطلبات' },
+            { id: 'driver-details', title: 'تفاصيل الطلب' },
+            { id: 'driver-confirm', title: 'تأكيد التسليم' },
+            { id: 'driver-success', title: 'تم التسليم' }
+        ];
+
+        let currentApp = 'customer';
+        let currentIndex = 0;
+
+        // Initialize - show first screen
+        document.addEventListener('DOMContentLoaded', function() {
+            showScreen('customer-splash');
+        });
+
+        // Get current screens array
+        function getCurrentScreens() {
+            return currentApp === 'customer' ? customerScreens : driverScreens;
+        }
+
+        // Screen switching function
+        function showScreen(screenId) {
+            // Hide all screens
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.add('hidden');
+            });
+
+            // Show selected screen
+            const selectedScreen = document.getElementById(screenId);
+            if (selectedScreen) {
+                selectedScreen.classList.remove('hidden');
+            }
+
+            // Update current app and index
+            if (screenId.startsWith('customer')) {
+                currentApp = 'customer';
+                currentIndex = customerScreens.findIndex(s => s.id === screenId);
+            } else {
+                currentApp = 'driver';
+                currentIndex = driverScreens.findIndex(s => s.id === screenId);
+            }
+
+            // Update title and counter
+            updateNavDisplay();
+
+            // Update app buttons
+            updateAppButtons(screenId);
+        }
+
+        // Update navigation display
+        function updateNavDisplay() {
+            const screens = getCurrentScreens();
+            const current = screens[currentIndex];
+
+            document.getElementById('screen-title').textContent = current.title;
+            document.getElementById('screen-counter').textContent = `${currentIndex + 1} / ${screens.length}`;
+
+            // Update arrow states
+            const prevBtn = document.getElementById('btn-prev');
+            const nextBtn = document.getElementById('btn-next');
+
+            prevBtn.classList.toggle('opacity-30', currentIndex === 0);
+            prevBtn.classList.toggle('pointer-events-none', currentIndex === 0);
+            nextBtn.classList.toggle('opacity-30', currentIndex === screens.length - 1);
+            nextBtn.classList.toggle('pointer-events-none', currentIndex === screens.length - 1);
+        }
+
+        // Previous screen
+        function prevScreen() {
+            const screens = getCurrentScreens();
+            if (currentIndex > 0) {
+                currentIndex--;
+                showScreen(screens[currentIndex].id);
+            }
+        }
+
+        // Next screen
+        function nextScreen() {
+            const screens = getCurrentScreens();
+            if (currentIndex < screens.length - 1) {
+                currentIndex++;
+                showScreen(screens[currentIndex].id);
+            }
+        }
+
+        // Switch between Customer and Driver apps
+        function switchApp(appName) {
+            const customerBtn = document.getElementById('btn-customer');
+            const driverBtn = document.getElementById('btn-driver');
+
+            currentApp = appName;
+            currentIndex = 0;
+
+            if (appName === 'customer') {
+                customerBtn.classList.remove('bg-gray-200', 'text-gray-700');
+                customerBtn.classList.add('bg-primary', 'text-white');
+                driverBtn.classList.remove('bg-secondary', 'text-white');
+                driverBtn.classList.add('bg-gray-200', 'text-gray-700');
+                showScreen('customer-splash');
+            } else {
+                driverBtn.classList.remove('bg-gray-200', 'text-gray-700');
+                driverBtn.classList.add('bg-secondary', 'text-white');
+                customerBtn.classList.remove('bg-primary', 'text-white');
+                customerBtn.classList.add('bg-gray-200', 'text-gray-700');
+                showScreen('driver-login');
+            }
+        }
+
+        // Update app button styles based on current screen
+        function updateAppButtons(screenId) {
+            const customerBtn = document.getElementById('btn-customer');
+            const driverBtn = document.getElementById('btn-driver');
+
+            if (screenId.startsWith('customer')) {
+                customerBtn.classList.remove('bg-gray-200', 'text-gray-700');
+                customerBtn.classList.add('bg-primary', 'text-white');
+                driverBtn.classList.remove('bg-secondary', 'text-white');
+                driverBtn.classList.add('bg-gray-200', 'text-gray-700');
+            } else {
+                driverBtn.classList.remove('bg-gray-200', 'text-gray-700');
+                driverBtn.classList.add('bg-secondary', 'text-white');
+                customerBtn.classList.remove('bg-primary', 'text-white');
+                customerBtn.classList.add('bg-gray-200', 'text-gray-700');
+            }
+        }
+
+        // Toggle online/offline status (for driver app)
+        document.querySelectorAll('.toggle-switch').forEach(toggle => {
+            toggle.addEventListener('click', function() {
+                this.classList.toggle('active');
+                if (this.classList.contains('active')) {
+                    this.classList.add('pulse-green');
+                } else {
+                    this.classList.remove('pulse-green');
+                }
+            });
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowLeft') {
+                nextScreen(); // RTL: left arrow goes to next
+            } else if (e.key === 'ArrowRight') {
+                prevScreen(); // RTL: right arrow goes to previous
+            }
+        });
+
+        // Swipe support for mobile
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        document.addEventListener('touchstart', function(e) {
+            touchStartX = e.changedTouches[0].screenX;
+        }, false);
+
+        document.addEventListener('touchend', function(e) {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }, false);
+
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const diff = touchStartX - touchEndX;
+
+            if (Math.abs(diff) > swipeThreshold) {
+                if (diff > 0) {
+                    // Swipe left (RTL: next)
+                    nextScreen();
+                } else {
+                    // Swipe right (RTL: prev)
+                    prevScreen();
+                }
+            }
+        }
+    </script>
+
+</body>
+</html>
