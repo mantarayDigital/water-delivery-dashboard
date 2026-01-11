@@ -1,0 +1,2730 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سبيل الماء - لوحة الإدارة</title>
+
+    <!-- T002: Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- T002: Google Fonts - Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+
+    <!-- T003: Tailwind Custom Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e88e5',
+                        'primary-dark': '#1565c0',
+                        sidebar: '#1a237e',
+                        background: '#f5f7fa',
+                        'status-new': '#1e88e5',
+                        'status-processing': '#ffc107',
+                        'status-delivering': '#ff9800',
+                        'status-completed': '#4caf50',
+                        'status-cancelled': '#f44336',
+                    },
+                    fontFamily: {
+                        tajawal: ['Tajawal', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- T004: Custom CSS Styles -->
+    <style>
+        * { font-family: 'Tajawal', sans-serif; }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Toast animation */
+        .toast-enter { animation: slideIn 0.3s ease; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Screen transitions */
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        /* Sidebar active state */
+        .nav-item.active { background: rgba(255, 255, 255, 0.15); }
+
+        /* Table hover */
+        .table-row:hover { background-color: #f9fafb; }
+
+        /* Modal backdrop */
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(2px);
+        }
+
+        /* Focus states */
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            ring: 2px;
+            ring-color: #1e88e5;
+        }
+
+        /* Toggle switch */
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+        input:checked + .toggle-slider {
+            background-color: #1e88e5;
+        }
+        input:checked + .toggle-slider:before {
+            transform: translateX(20px);
+        }
+    </style>
+</head>
+<body class="bg-background min-h-screen font-tajawal">
+
+    <!-- ============================================== -->
+    <!-- T005: Panel Switcher (Top Bar) -->
+    <!-- ============================================== -->
+    <div class="fixed top-0 left-0 right-0 h-12 bg-gray-800 flex items-center justify-center z-50">
+        <div class="flex bg-gray-700 rounded-lg p-1">
+            <button onclick="switchPanel('admin')" id="btn-panel-admin"
+                    class="px-4 py-1 rounded-md text-white text-sm transition-colors bg-primary">
+                لوحة الإدارة
+            </button>
+            <button onclick="switchPanel('supplier')" id="btn-panel-supplier"
+                    class="px-4 py-1 rounded-md text-white text-sm transition-colors hover:bg-gray-600">
+                لوحة المورد
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- T006: Admin Panel Container -->
+    <!-- ============================================== -->
+    <div id="panel-admin" class="pt-12">
+        <!-- T021: Admin Sidebar (Right side in RTL) -->
+        <aside id="admin-sidebar" class="fixed top-12 right-0 h-[calc(100vh-48px)] w-64 bg-sidebar text-white overflow-y-auto z-40">
+            <nav class="py-4" id="admin-nav">
+                <a onclick="navigateAdmin('dashboard')" data-screen="dashboard"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer active">
+                    <span class="ml-3 text-xl">📊</span>
+                    <span>لوحة التحكم</span>
+                </a>
+                <a onclick="navigateAdmin('orders')" data-screen="orders"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer">
+                    <span class="ml-3 text-xl">📦</span>
+                    <span>الطلبات</span>
+                </a>
+                <a onclick="navigateAdmin('mosques')" data-screen="mosques"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer">
+                    <span class="ml-3 text-xl">🕌</span>
+                    <span>المساجد</span>
+                </a>
+                <a onclick="navigateAdmin('suppliers')" data-screen="suppliers"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer">
+                    <span class="ml-3 text-xl">🏭</span>
+                    <span>الموردين</span>
+                </a>
+                <a onclick="navigateAdmin('drivers')" data-screen="drivers"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer">
+                    <span class="ml-3 text-xl">🚗</span>
+                    <span>السائقين</span>
+                </a>
+                <a onclick="navigateAdmin('products')" data-screen="products"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer">
+                    <span class="ml-3 text-xl">💧</span>
+                    <span>المنتجات</span>
+                </a>
+                <a onclick="navigateAdmin('reports')" data-screen="reports"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer">
+                    <span class="ml-3 text-xl">📈</span>
+                    <span>التقارير</span>
+                </a>
+                <a onclick="navigateAdmin('settings')" data-screen="settings"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer">
+                    <span class="ml-3 text-xl">⚙️</span>
+                    <span>الإعدادات</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Admin Main Content Area -->
+        <main class="mr-64 min-h-[calc(100vh-48px)]">
+            <!-- T022: Admin Header -->
+            <header id="admin-header" class="bg-white shadow-sm px-6 py-4 flex items-center justify-between">
+                <!-- Breadcrumbs and Title -->
+                <div>
+                    <div class="text-sm text-gray-500 mb-1">
+                        <span>الرئيسية</span>
+                        <span class="mx-2">/</span>
+                        <span id="admin-breadcrumb">لوحة التحكم</span>
+                    </div>
+                    <h1 id="admin-title" class="text-xl font-bold text-gray-800">لوحة التحكم</h1>
+                </div>
+
+                <!-- Header Actions -->
+                <div class="flex items-center gap-4">
+                    <!-- Notification Bell -->
+                    <button class="relative p-2 text-gray-600 hover:bg-gray-100 rounded-full">
+                        <span class="text-xl">🔔</span>
+                        <span class="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">3</span>
+                    </button>
+
+                    <!-- Admin Profile -->
+                    <div class="flex items-center gap-3 border-r pr-4">
+                        <div class="text-left">
+                            <div class="text-sm font-medium text-gray-800">محمد عبدالله</div>
+                            <div class="text-xs text-gray-500">مدير النظام</div>
+                        </div>
+                        <div class="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-bold">م</div>
+                    </div>
+
+                    <!-- Logout Button -->
+                    <button class="text-gray-600 hover:text-red-500 p-2">
+                        <span class="text-xl">🚪</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Admin Screens Container -->
+            <div class="p-6" id="admin-screens">
+
+                <!-- ============================================== -->
+                <!-- T025-T031: Admin Dashboard Screen (US1) -->
+                <!-- ============================================== -->
+                <div id="screen-dashboard" class="screen active fade-in">
+
+                    <!-- T026: Stats Cards Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                        <!-- Total Orders Card -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">إجمالي الطلبات</p>
+                                    <p class="text-3xl font-bold text-gray-800 mt-1">156</p>
+                                </div>
+                                <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                    <span class="text-2xl">📦</span>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-sm text-green-600">
+                                <span>↑ 12%</span>
+                                <span class="text-gray-400 mr-1">من الشهر الماضي</span>
+                            </div>
+                        </div>
+
+                        <!-- Today's Orders Card -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">طلبات اليوم</p>
+                                    <p class="text-3xl font-bold text-gray-800 mt-1">23</p>
+                                </div>
+                                <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                    <span class="text-2xl">📋</span>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-sm text-green-600">
+                                <span>↑ 5%</span>
+                                <span class="text-gray-400 mr-1">من أمس</span>
+                            </div>
+                        </div>
+
+                        <!-- In Delivery Card -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">قيد التوصيل</p>
+                                    <p class="text-3xl font-bold text-gray-800 mt-1">8</p>
+                                </div>
+                                <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+                                    <span class="text-2xl">🚚</span>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-sm text-gray-500">
+                                <span>3 سائقين نشطين</span>
+                            </div>
+                        </div>
+
+                        <!-- Monthly Revenue Card -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">الإيرادات الشهرية</p>
+                                    <p class="text-3xl font-bold text-gray-800 mt-1">45,230 <span class="text-lg font-normal">ر.س</span></p>
+                                </div>
+                                <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                                    <span class="text-2xl">💰</span>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-sm text-green-600">
+                                <span>↑ 18%</span>
+                                <span class="text-gray-400 mr-1">من الشهر الماضي</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts and Tables Row -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+
+                        <!-- T028: Orders per Day Chart (Last 7 Days) -->
+                        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">الطلبات خلال الأسبوع</h3>
+                            <div class="h-64 flex items-end justify-around gap-2 border-b border-gray-200 pb-4">
+                                <!-- Bar Chart Placeholder -->
+                                <div class="flex flex-col items-center gap-2">
+                                    <div class="w-12 bg-primary rounded-t" style="height: 120px;"></div>
+                                    <span class="text-xs text-gray-500">السبت</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2">
+                                    <div class="w-12 bg-primary rounded-t" style="height: 80px;"></div>
+                                    <span class="text-xs text-gray-500">الأحد</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2">
+                                    <div class="w-12 bg-primary rounded-t" style="height: 150px;"></div>
+                                    <span class="text-xs text-gray-500">الإثنين</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2">
+                                    <div class="w-12 bg-primary rounded-t" style="height: 100px;"></div>
+                                    <span class="text-xs text-gray-500">الثلاثاء</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2">
+                                    <div class="w-12 bg-primary rounded-t" style="height: 180px;"></div>
+                                    <span class="text-xs text-gray-500">الأربعاء</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2">
+                                    <div class="w-12 bg-primary rounded-t" style="height: 140px;"></div>
+                                    <span class="text-xs text-gray-500">الخميس</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2">
+                                    <div class="w-12 bg-primary/60 rounded-t" style="height: 90px;"></div>
+                                    <span class="text-xs text-gray-500">الجمعة</span>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex justify-center gap-6 text-sm">
+                                <span class="text-gray-600">الإجمالي: <strong>156</strong> طلب</span>
+                                <span class="text-gray-600">المتوسط: <strong>22</strong> طلب/يوم</span>
+                            </div>
+                        </div>
+
+                        <!-- T029: Orders by City Chart -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">الطلبات حسب المدينة</h3>
+                            <div class="space-y-4">
+                                <!-- City Progress Bars -->
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span class="text-gray-700">الرياض</span>
+                                        <span class="text-gray-500">65 طلب</span>
+                                    </div>
+                                    <div class="h-3 bg-gray-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-primary rounded-full" style="width: 65%;"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span class="text-gray-700">جدة</span>
+                                        <span class="text-gray-500">45 طلب</span>
+                                    </div>
+                                    <div class="h-3 bg-gray-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-blue-400 rounded-full" style="width: 45%;"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span class="text-gray-700">مكة المكرمة</span>
+                                        <span class="text-gray-500">28 طلب</span>
+                                    </div>
+                                    <div class="h-3 bg-gray-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-green-400 rounded-full" style="width: 28%;"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span class="text-gray-700">الدمام</span>
+                                        <span class="text-gray-500">18 طلب</span>
+                                    </div>
+                                    <div class="h-3 bg-gray-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-yellow-400 rounded-full" style="width: 18%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row: Recent Orders and Top Mosques -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                        <!-- T027: Recent Orders Table -->
+                        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm overflow-hidden">
+                            <div class="px-6 py-4 border-b flex justify-between items-center">
+                                <h3 class="text-lg font-bold text-gray-800">أحدث الطلبات</h3>
+                                <a onclick="navigateAdmin('orders')" class="text-primary text-sm hover:underline cursor-pointer">عرض الكل</a>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500">رقم الطلب</th>
+                                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500">المسجد</th>
+                                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500">المبلغ</th>
+                                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500">الحالة</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        <tr class="table-row">
+                                            <td class="px-6 py-4 text-sm font-medium text-gray-900">ORD-001</td>
+                                            <td class="px-6 py-4 text-sm text-gray-600">مسجد الفاتح</td>
+                                            <td class="px-6 py-4 text-sm text-gray-600">450 ر.س</td>
+                                            <td class="px-6 py-4">
+                                                <span class="px-3 py-1 text-xs rounded-full bg-status-delivering/20 text-status-delivering">قيد التوصيل</span>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-row">
+                                            <td class="px-6 py-4 text-sm font-medium text-gray-900">ORD-002</td>
+                                            <td class="px-6 py-4 text-sm text-gray-600">مسجد النور</td>
+                                            <td class="px-6 py-4 text-sm text-gray-600">160 ر.س</td>
+                                            <td class="px-6 py-4">
+                                                <span class="px-3 py-1 text-xs rounded-full bg-status-completed/20 text-status-completed">مكتمل</span>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-row">
+                                            <td class="px-6 py-4 text-sm font-medium text-gray-900">ORD-003</td>
+                                            <td class="px-6 py-4 text-sm text-gray-600">مسجد الرحمة</td>
+                                            <td class="px-6 py-4 text-sm text-gray-600">675 ر.س</td>
+                                            <td class="px-6 py-4">
+                                                <span class="px-3 py-1 text-xs rounded-full bg-status-new/20 text-status-new">جديد</span>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-row">
+                                            <td class="px-6 py-4 text-sm font-medium text-gray-900">ORD-004</td>
+                                            <td class="px-6 py-4 text-sm text-gray-600">مسجد التقوى</td>
+                                            <td class="px-6 py-4 text-sm text-gray-600">475 ر.س</td>
+                                            <td class="px-6 py-4">
+                                                <span class="px-3 py-1 text-xs rounded-full bg-status-processing/20 text-status-processing">قيد المعالجة</span>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-row">
+                                            <td class="px-6 py-4 text-sm font-medium text-gray-900">ORD-005</td>
+                                            <td class="px-6 py-4 text-sm text-gray-600">مسجد الإيمان</td>
+                                            <td class="px-6 py-4 text-sm text-gray-600">240 ر.س</td>
+                                            <td class="px-6 py-4">
+                                                <span class="px-3 py-1 text-xs rounded-full bg-status-completed/20 text-status-completed">مكتمل</span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- T030: Top Mosques List -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">أكثر المساجد طلباً</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center text-yellow-600 font-bold">1</div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">مسجد الفاتح</p>
+                                        <p class="text-xs text-gray-500">الرياض - العليا</p>
+                                    </div>
+                                    <div class="text-sm font-bold text-gray-700">45 طلب</div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 font-bold">2</div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">مسجد النور</p>
+                                        <p class="text-xs text-gray-500">الرياض - النخيل</p>
+                                    </div>
+                                    <div class="text-sm font-bold text-gray-700">38 طلب</div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center text-orange-600 font-bold">3</div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">مسجد الرحمة</p>
+                                        <p class="text-xs text-gray-500">جدة - الحمراء</p>
+                                    </div>
+                                    <div class="text-sm font-bold text-gray-700">32 طلب</div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="w-8 h-8 bg-gray-50 rounded-full flex items-center justify-center text-gray-500 font-bold">4</div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">مسجد التقوى</p>
+                                        <p class="text-xs text-gray-500">الرياض - الملز</p>
+                                    </div>
+                                    <div class="text-sm font-bold text-gray-700">28 طلب</div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="w-8 h-8 bg-gray-50 rounded-full flex items-center justify-center text-gray-500 font-bold">5</div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">مسجد الإيمان</p>
+                                        <p class="text-xs text-gray-500">الدمام - الفيصلية</p>
+                                    </div>
+                                    <div class="text-sm font-bold text-gray-700">22 طلب</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============================================== -->
+                <!-- Suppliers Management Screen (US4) -->
+                <!-- ============================================== -->
+                <div id="screen-suppliers" class="screen fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-800">إدارة الموردين</h2>
+                        <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark flex items-center gap-2">
+                            <span>+</span>
+                            <span>إضافة مورد</span>
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">اسم المورد</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المدن</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">السائقين</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">طلبات نشطة</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المستحقات</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الحالة</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <tr class="table-row">
+                                    <td class="px-4 py-3 text-sm font-medium text-gray-900">مؤسسة الماء النقي</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">الرياض، جدة</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">5</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">3</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">15,000 ر.س</td>
+                                    <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></td>
+                                    <td class="px-4 py-3"><div class="flex gap-2"><button class="text-primary">👁️</button><button class="text-gray-500">✏️</button></div></td>
+                                </tr>
+                                <tr class="table-row">
+                                    <td class="px-4 py-3 text-sm font-medium text-gray-900">شركة مياه الصفاء</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">جدة، مكة</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">3</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">2</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">8,500 ر.س</td>
+                                    <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></td>
+                                    <td class="px-4 py-3"><div class="flex gap-2"><button class="text-primary">👁️</button><button class="text-gray-500">✏️</button></div></td>
+                                </tr>
+                                <tr class="table-row">
+                                    <td class="px-4 py-3 text-sm font-medium text-gray-900">مؤسسة العذب للمياه</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">الدمام، الخبر</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">2</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">1</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">5,000 ر.س</td>
+                                    <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></td>
+                                    <td class="px-4 py-3"><div class="flex gap-2"><button class="text-primary">👁️</button><button class="text-gray-500">✏️</button></div></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ============================================== -->
+                <!-- Drivers Management Screen (US5) -->
+                <!-- ============================================== -->
+                <div id="screen-drivers" class="screen fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-800">إدارة السائقين</h2>
+                        <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark flex items-center gap-2">
+                            <span>+</span>
+                            <span>إضافة سائق</span>
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الحالة</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">اسم السائق</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الهاتف</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المورد</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المدينة</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">طلبات اليوم</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <tr class="table-row">
+                                    <td class="px-4 py-3"><div class="w-3 h-3 bg-green-500 rounded-full"></div></td>
+                                    <td class="px-4 py-3 text-sm font-medium text-gray-900">أحمد محمد</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">0551234567</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">مؤسسة الماء النقي</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">الرياض</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">5</td>
+                                    <td class="px-4 py-3"><div class="flex gap-2"><button class="text-primary">✏️</button><button class="text-gray-500">📋</button></div></td>
+                                </tr>
+                                <tr class="table-row">
+                                    <td class="px-4 py-3"><div class="w-3 h-3 bg-green-500 rounded-full"></div></td>
+                                    <td class="px-4 py-3 text-sm font-medium text-gray-900">خالد سعد</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">0552345678</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">مؤسسة الماء النقي</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">الرياض</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">4</td>
+                                    <td class="px-4 py-3"><div class="flex gap-2"><button class="text-primary">✏️</button><button class="text-gray-500">📋</button></div></td>
+                                </tr>
+                                <tr class="table-row">
+                                    <td class="px-4 py-3"><div class="w-3 h-3 bg-gray-400 rounded-full"></div></td>
+                                    <td class="px-4 py-3 text-sm font-medium text-gray-900">ناصر العنزي</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">0556789012</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">مؤسسة الماء النقي</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">الرياض</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">0</td>
+                                    <td class="px-4 py-3"><div class="flex gap-2"><button class="text-primary">✏️</button><button class="text-gray-500">📋</button></div></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ============================================== -->
+                <!-- Products Management Screen (US6) -->
+                <!-- ============================================== -->
+                <div id="screen-products" class="screen fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-800">إدارة المنتجات</h2>
+                        <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark flex items-center gap-2">
+                            <span>+</span>
+                            <span>إضافة منتج</span>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="w-full h-32 bg-blue-100 rounded-lg flex items-center justify-center mb-4"><span class="text-4xl">💧</span></div>
+                            <h3 class="font-bold text-gray-800">كرتون ماء زمزم</h3>
+                            <p class="text-sm text-gray-500 mb-2">كرتون 12 قارورة ماء زمزم مبارك</p>
+                            <div class="flex justify-between items-center"><span class="text-lg font-bold text-primary">45 ر.س</span><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="w-full h-32 bg-blue-100 rounded-lg flex items-center justify-center mb-4"><span class="text-4xl">💧</span></div>
+                            <h3 class="font-bold text-gray-800">قارورة ماء كبيرة</h3>
+                            <p class="text-sm text-gray-500 mb-2">قارورة ماء نقي 1.5 لتر</p>
+                            <div class="flex justify-between items-center"><span class="text-lg font-bold text-primary">8 ر.س</span><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="w-full h-32 bg-blue-100 rounded-lg flex items-center justify-center mb-4"><span class="text-4xl">💧</span></div>
+                            <h3 class="font-bold text-gray-800">كرتون ماء معدني</h3>
+                            <p class="text-sm text-gray-500 mb-2">كرتون 24 قارورة ماء معدني طبيعي</p>
+                            <div class="flex justify-between items-center"><span class="text-lg font-bold text-primary">25 ر.س</span><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="w-full h-32 bg-blue-100 rounded-lg flex items-center justify-center mb-4"><span class="text-4xl">💧</span></div>
+                            <h3 class="font-bold text-gray-800">جالون ماء 20 لتر</h3>
+                            <p class="text-sm text-gray-500 mb-2">جالون ماء نقي سعة 20 لتر</p>
+                            <div class="flex justify-between items-center"><span class="text-lg font-bold text-primary">15 ر.س</span><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============================================== -->
+                <!-- Reports Screen (US7) -->
+                <!-- ============================================== -->
+                <div id="screen-reports" class="screen fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-800">التقارير</h2>
+                        <div class="flex gap-2">
+                            <button class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">📄 PDF</button>
+                            <button class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">📊 Excel</button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                        <div class="flex flex-wrap gap-4 items-center">
+                            <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                <option>تقرير المبيعات</option>
+                                <option>تقرير المساجد</option>
+                                <option>تقرير الموردين</option>
+                                <option>تقرير السائقين</option>
+                            </select>
+                            <input type="date" class="px-3 py-2 border border-gray-300 rounded-lg">
+                            <span class="text-gray-400">إلى</span>
+                            <input type="date" class="px-3 py-2 border border-gray-300 rounded-lg">
+                            <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">عرض التقرير</button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">التاريخ</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">عدد الطلبات</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المكتملة</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الملغاة</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الإيرادات</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <tr class="table-row"><td class="px-4 py-3 text-sm">2026-01-11</td><td class="px-4 py-3 text-sm">23</td><td class="px-4 py-3 text-sm text-green-600">18</td><td class="px-4 py-3 text-sm text-red-600">1</td><td class="px-4 py-3 text-sm font-bold">4,850 ر.س</td></tr>
+                                <tr class="table-row"><td class="px-4 py-3 text-sm">2026-01-10</td><td class="px-4 py-3 text-sm">28</td><td class="px-4 py-3 text-sm text-green-600">25</td><td class="px-4 py-3 text-sm text-red-600">2</td><td class="px-4 py-3 text-sm font-bold">5,920 ر.س</td></tr>
+                                <tr class="table-row"><td class="px-4 py-3 text-sm">2026-01-09</td><td class="px-4 py-3 text-sm">19</td><td class="px-4 py-3 text-sm text-green-600">17</td><td class="px-4 py-3 text-sm text-red-600">0</td><td class="px-4 py-3 text-sm font-bold">3,780 ر.س</td></tr>
+                            </tbody>
+                            <tfoot class="bg-gray-100"><tr><td class="px-4 py-3 font-bold">الإجمالي</td><td class="px-4 py-3 font-bold">70</td><td class="px-4 py-3 font-bold text-green-600">60</td><td class="px-4 py-3 font-bold text-red-600">3</td><td class="px-4 py-3 font-bold text-primary">14,550 ر.س</td></tr></tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ============================================== -->
+                <!-- Settings Screen (US8) -->
+                <!-- ============================================== -->
+                <div id="screen-settings" class="screen fade-in">
+                    <h2 class="text-xl font-bold text-gray-800 mb-6">الإعدادات</h2>
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="flex border-b">
+                            <button onclick="switchSettingsTab('general')" id="tab-settings-general" class="px-6 py-4 font-medium border-b-2 border-primary text-primary">عام</button>
+                            <button onclick="switchSettingsTab('users')" id="tab-settings-users" class="px-6 py-4 font-medium text-gray-500 hover:text-gray-700">المستخدمين</button>
+                            <button onclick="switchSettingsTab('notifications')" id="tab-settings-notifications" class="px-6 py-4 font-medium text-gray-500 hover:text-gray-700">الإشعارات</button>
+                            <button onclick="switchSettingsTab('payment')" id="tab-settings-payment" class="px-6 py-4 font-medium text-gray-500 hover:text-gray-700">الدفع</button>
+                        </div>
+                        <div id="settings-general" class="p-6">
+                            <div class="space-y-4 max-w-lg">
+                                <div><label class="block text-sm font-medium text-gray-700 mb-2">اسم التطبيق</label><input type="text" value="سبيل الماء" class="w-full px-4 py-2 border border-gray-300 rounded-lg"></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-2">شعار التطبيق</label><div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center"><span class="text-2xl">📤</span><p class="text-sm text-gray-500">اسحب الصورة أو اضغط للرفع</p></div></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-2">البريد الإلكتروني</label><input type="email" value="info@sabeel.sa" class="w-full px-4 py-2 border border-gray-300 rounded-lg"></div>
+                                <div><label class="block text-sm font-medium text-gray-700 mb-2">رقم الهاتف</label><input type="tel" value="920012345" class="w-full px-4 py-2 border border-gray-300 rounded-lg"></div>
+                                <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">حفظ التغييرات</button>
+                            </div>
+                        </div>
+                        <div id="settings-users" class="p-6 hidden">
+                            <table class="w-full"><thead class="bg-gray-50"><tr><th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الاسم</th><th class="px-4 py-3 text-right text-xs font-medium text-gray-500">البريد</th><th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الصلاحية</th><th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الحالة</th></tr></thead><tbody class="divide-y"><tr><td class="px-4 py-3">محمد عبدالله</td><td class="px-4 py-3">admin@sabeel.sa</td><td class="px-4 py-3">مدير عام</td><td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></td></tr><tr><td class="px-4 py-3">أحمد السعيد</td><td class="px-4 py-3">ahmed@sabeel.sa</td><td class="px-4 py-3">مدير</td><td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></td></tr></tbody></table>
+                        </div>
+                        <div id="settings-notifications" class="p-6 hidden">
+                            <div class="space-y-4 max-w-lg">
+                                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg"><div><p class="font-medium">إشعارات SMS</p><p class="text-sm text-gray-500">إرسال رسائل نصية للعملاء</p></div><label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg"><div><p class="font-medium">إشعارات البريد</p><p class="text-sm text-gray-500">إرسال بريد إلكتروني للموردين</p></div><label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg"><div><p class="font-medium">إشعارات التطبيق</p><p class="text-sm text-gray-500">إشعارات فورية للسائقين</p></div><label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                            </div>
+                        </div>
+                        <div id="settings-payment" class="p-6 hidden">
+                            <div class="bg-gray-100 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center max-w-lg"><span class="text-4xl">💳</span><p class="text-gray-500 mt-2">إعدادات بوابة الدفع</p><p class="text-sm text-gray-400">سيتم إضافة هذه الميزة قريباً</p></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============================================== -->
+                <!-- T058-T065: Mosques Management Screen (US3) -->
+                <!-- ============================================== -->
+                <div id="screen-mosques" class="screen fade-in">
+                    <!-- Header with Add Button -->
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-800">إدارة المساجد</h2>
+                        <button onclick="openModal('modal-mosque-form')" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark flex items-center gap-2">
+                            <span>+</span>
+                            <span>إضافة مسجد</span>
+                        </button>
+                    </div>
+
+                    <!-- Search and Filters -->
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                        <div class="flex flex-wrap gap-4 items-center">
+                            <div class="flex-1 min-w-[200px]">
+                                <input type="text" placeholder="بحث باسم المسجد أو الحي..."
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                            </div>
+                            <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                <option value="">جميع المدن</option>
+                                <option>الرياض</option>
+                                <option>جدة</option>
+                                <option>مكة المكرمة</option>
+                                <option>الدمام</option>
+                            </select>
+                            <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                <option value="">جميع الموردين</option>
+                                <option>مؤسسة الماء النقي</option>
+                                <option>شركة مياه الصفاء</option>
+                                <option>مؤسسة العذب للمياه</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Mosques Table -->
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">اسم المسجد</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الحي</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المدينة</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المورد</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">عدد الطلبات</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الحالة</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">مسجد الفاتح</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">العليا</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">الرياض</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مؤسسة الماء النقي</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">45</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-mosque-form')" class="text-primary hover:text-primary-dark" title="تعديل">✏️</button>
+                                                <button class="text-gray-500 hover:text-gray-700" title="الخريطة">🗺️</button>
+                                                <button class="text-red-500 hover:text-red-700" title="إلغاء التفعيل">⛔</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">مسجد النور</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">النخيل</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">الرياض</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مؤسسة الماء النقي</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">38</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-mosque-form')" class="text-primary hover:text-primary-dark">✏️</button>
+                                                <button class="text-gray-500 hover:text-gray-700">🗺️</button>
+                                                <button class="text-red-500 hover:text-red-700">⛔</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">مسجد الرحمة</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">الحمراء</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">جدة</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">شركة مياه الصفاء</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">32</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-mosque-form')" class="text-primary hover:text-primary-dark">✏️</button>
+                                                <button class="text-gray-500 hover:text-gray-700">🗺️</button>
+                                                <button class="text-red-500 hover:text-red-700">⛔</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">مسجد التقوى</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">الملز</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">الرياض</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مؤسسة الماء النقي</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">28</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">نشط</span></td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-mosque-form')" class="text-primary hover:text-primary-dark">✏️</button>
+                                                <button class="text-gray-500 hover:text-gray-700">🗺️</button>
+                                                <button class="text-red-500 hover:text-red-700">⛔</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">مسجد البركة</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">العزيزية</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مكة المكرمة</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">شركة مياه الصفاء</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">12</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-600">غير نشط</span></td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-mosque-form')" class="text-primary hover:text-primary-dark">✏️</button>
+                                                <button class="text-gray-500 hover:text-gray-700">🗺️</button>
+                                                <button class="text-green-500 hover:text-green-700">✅</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============================================== -->
+                <!-- T032-T044: Orders Management Screen (US2) -->
+                <!-- ============================================== -->
+                <div id="screen-orders" class="screen fade-in">
+
+                    <!-- T033: Filters Bar -->
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                        <div class="flex flex-wrap gap-4 items-center">
+                            <!-- Search Input -->
+                            <div class="flex-1 min-w-[200px]">
+                                <input type="text" id="order-search" placeholder="بحث برقم الطلب أو اسم المسجد..."
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary">
+                            </div>
+
+                            <!-- Status Filter -->
+                            <select id="order-status-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                <option value="">جميع الحالات</option>
+                                <option value="new">جديد</option>
+                                <option value="processing">قيد المعالجة</option>
+                                <option value="delivering">قيد التوصيل</option>
+                                <option value="completed">مكتمل</option>
+                                <option value="cancelled">ملغي</option>
+                            </select>
+
+                            <!-- City Filter -->
+                            <select id="order-city-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                <option value="">جميع المدن</option>
+                                <option value="الرياض">الرياض</option>
+                                <option value="جدة">جدة</option>
+                                <option value="مكة المكرمة">مكة المكرمة</option>
+                                <option value="الدمام">الدمام</option>
+                                <option value="الخبر">الخبر</option>
+                            </select>
+
+                            <!-- Date Range -->
+                            <div class="flex gap-2 items-center">
+                                <input type="date" id="order-date-from" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                <span class="text-gray-400">إلى</span>
+                                <input type="date" id="order-date-to" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                            </div>
+
+                            <!-- Filter Button -->
+                            <button onclick="filterOrders()" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors">
+                                تصفية
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- T034-T036: Orders Data Table -->
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden mb-6">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">رقم الطلب</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">التاريخ</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المسجد</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المدينة</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المورد</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">السائق</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المبلغ</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الحالة</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orders-table-body" class="divide-y divide-gray-100">
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">ORD-001</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">2026-01-11 10:30</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مسجد الفاتح</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">الرياض</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مؤسسة الماء النقي</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">أحمد محمد</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">450 ر.س</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-3 py-1 text-xs rounded-full bg-status-delivering/20 text-status-delivering">قيد التوصيل</span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-order-details')" class="text-primary hover:text-primary-dark" title="عرض التفاصيل">👁️</button>
+                                                <button class="text-gray-500 hover:text-gray-700" title="تعديل الحالة">✏️</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">ORD-002</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">2026-01-11 09:15</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مسجد النور</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">الرياض</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مؤسسة الماء النقي</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">خالد سعد</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">160 ر.س</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-3 py-1 text-xs rounded-full bg-status-completed/20 text-status-completed">مكتمل</span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-order-details')" class="text-primary hover:text-primary-dark" title="عرض التفاصيل">👁️</button>
+                                                <button class="text-green-500 hover:text-green-700" title="صورة التوصيل">📷</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">ORD-003</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">2026-01-11 11:00</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مسجد الرحمة</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">جدة</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">شركة مياه الصفاء</td>
+                                        <td class="px-4 py-3 text-sm text-gray-400">غير معين</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">675 ر.س</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-3 py-1 text-xs rounded-full bg-status-new/20 text-status-new">جديد</span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-order-details')" class="text-primary hover:text-primary-dark" title="عرض التفاصيل">👁️</button>
+                                                <button class="text-gray-500 hover:text-gray-700" title="تعديل الحالة">✏️</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">ORD-004</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">2026-01-11 08:00</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مسجد التقوى</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">الرياض</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مؤسسة الماء النقي</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">أحمد محمد</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">475 ر.س</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-3 py-1 text-xs rounded-full bg-status-processing/20 text-status-processing">قيد المعالجة</span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-order-details')" class="text-primary hover:text-primary-dark" title="عرض التفاصيل">👁️</button>
+                                                <button class="text-gray-500 hover:text-gray-700" title="تعديل الحالة">✏️</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">ORD-005</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">2026-01-10 14:30</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مسجد الإيمان</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">الدمام</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مؤسسة العذب للمياه</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">سلطان القحطاني</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">240 ر.س</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-3 py-1 text-xs rounded-full bg-status-completed/20 text-status-completed">مكتمل</span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-order-details')" class="text-primary hover:text-primary-dark" title="عرض التفاصيل">👁️</button>
+                                                <button class="text-green-500 hover:text-green-700" title="صورة التوصيل">📷</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">ORD-006</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">2026-01-11 07:45</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مسجد الصديق</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">الرياض</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مؤسسة الماء النقي</td>
+                                        <td class="px-4 py-3 text-sm text-gray-400">غير معين</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">150 ر.س</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-3 py-1 text-xs rounded-full bg-status-new/20 text-status-new">جديد</span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-order-details')" class="text-primary hover:text-primary-dark" title="عرض التفاصيل">👁️</button>
+                                                <button class="text-gray-500 hover:text-gray-700" title="تعديل الحالة">✏️</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">ORD-007</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">2026-01-11 12:00</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مسجد الفرقان</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">جدة</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">شركة مياه الصفاء</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">عمر الحربي</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">360 ر.س</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-3 py-1 text-xs rounded-full bg-status-delivering/20 text-status-delivering">قيد التوصيل</span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-order-details')" class="text-primary hover:text-primary-dark" title="عرض التفاصيل">👁️</button>
+                                                <button class="text-gray-500 hover:text-gray-700" title="تعديل الحالة">✏️</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm font-medium text-gray-900">ORD-008</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">2026-01-10 16:00</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مسجد البركة</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">مكة المكرمة</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">شركة مياه الصفاء</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">عمر الحربي</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">1,125 ر.س</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-3 py-1 text-xs rounded-full bg-status-cancelled/20 text-status-cancelled">ملغي</span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex gap-2">
+                                                <button onclick="openModal('modal-order-details')" class="text-primary hover:text-primary-dark" title="عرض التفاصيل">👁️</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- T037: Pagination Controls -->
+                    <div class="flex justify-between items-center">
+                        <div class="text-sm text-gray-500">
+                            عرض 1-8 من 12 طلب
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="px-3 py-1 border border-gray-300 rounded-lg text-gray-500 hover:bg-gray-50 disabled:opacity-50" disabled>السابق</button>
+                            <button class="px-3 py-1 bg-primary text-white rounded-lg">1</button>
+                            <button class="px-3 py-1 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">2</button>
+                            <button class="px-3 py-1 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">التالي</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- T007: Supplier Panel Container -->
+    <!-- ============================================== -->
+    <div id="panel-supplier" class="pt-12 hidden">
+        <!-- T023: Supplier Sidebar (Right side in RTL) -->
+        <aside id="supplier-sidebar" class="fixed top-12 right-0 h-[calc(100vh-48px)] w-64 bg-sidebar text-white overflow-y-auto z-40">
+            <!-- Supplier Info Header -->
+            <div class="px-6 py-4 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-white font-bold text-lg">م</div>
+                    <div>
+                        <div class="font-bold">مؤسسة الماء النقي</div>
+                        <div class="text-sm text-white/70">الرياض، جدة</div>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="py-4" id="supplier-nav">
+                <a onclick="navigateSupplier('dashboard')" data-screen="dashboard"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer active">
+                    <span class="ml-3 text-xl">🏠</span>
+                    <span>الرئيسية</span>
+                </a>
+                <a onclick="navigateSupplier('orders')" data-screen="orders"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer">
+                    <span class="ml-3 text-xl">📦</span>
+                    <span>الطلبات</span>
+                    <span class="mr-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">5</span>
+                </a>
+                <a onclick="navigateSupplier('drivers')" data-screen="drivers"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer">
+                    <span class="ml-3 text-xl">🚗</span>
+                    <span>السائقين</span>
+                </a>
+                <a onclick="navigateSupplier('financials')" data-screen="financials"
+                   class="nav-item flex items-center px-6 py-3 hover:bg-white/10 cursor-pointer">
+                    <span class="ml-3 text-xl">💰</span>
+                    <span>المستحقات</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Supplier Main Content Area -->
+        <main class="mr-64 min-h-[calc(100vh-48px)]">
+            <!-- T024: Supplier Header -->
+            <header id="supplier-header" class="bg-white shadow-sm px-6 py-4 flex items-center justify-between">
+                <!-- Breadcrumbs and Title -->
+                <div>
+                    <div class="text-sm text-gray-500 mb-1">
+                        <span>لوحة المورد</span>
+                        <span class="mx-2">/</span>
+                        <span id="supplier-breadcrumb">الرئيسية</span>
+                    </div>
+                    <h1 id="supplier-title" class="text-xl font-bold text-gray-800">الرئيسية</h1>
+                </div>
+
+                <!-- Header Actions -->
+                <div class="flex items-center gap-4">
+                    <!-- Notification Bell -->
+                    <button class="relative p-2 text-gray-600 hover:bg-gray-100 rounded-full">
+                        <span class="text-xl">🔔</span>
+                        <span class="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">5</span>
+                    </button>
+
+                    <!-- Supplier Profile -->
+                    <div class="flex items-center gap-3 border-r pr-4">
+                        <div class="text-left">
+                            <div class="text-sm font-medium text-gray-800">مؤسسة الماء النقي</div>
+                            <div class="text-xs text-gray-500">مورد معتمد</div>
+                        </div>
+                        <div class="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-bold">م</div>
+                    </div>
+
+                    <!-- Logout Button -->
+                    <button class="text-gray-600 hover:text-red-500 p-2">
+                        <span class="text-xl">🚪</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Supplier Screens Container -->
+            <div class="p-6" id="supplier-screens">
+
+                <!-- ============================================== -->
+                <!-- T045-T050: Supplier Dashboard Screen (US9) -->
+                <!-- ============================================== -->
+                <div id="supplier-screen-dashboard" class="screen active fade-in">
+
+                    <!-- T046: Welcome Message Card -->
+                    <div class="bg-gradient-to-l from-primary to-blue-600 rounded-xl shadow-sm p-6 mb-6 text-white">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-2xl font-bold mb-2">مرحباً، مؤسسة الماء النقي</h2>
+                                <p class="text-blue-100">لديك 5 طلبات جديدة تحتاج إلى اهتمامك</p>
+                            </div>
+                            <div class="text-6xl opacity-50">💧</div>
+                        </div>
+                    </div>
+
+                    <!-- T047: Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <!-- New Orders Card -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">طلبات جديدة</p>
+                                    <p class="text-3xl font-bold text-status-new mt-1">5</p>
+                                </div>
+                                <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                    <span class="text-2xl">🆕</span>
+                                </div>
+                            </div>
+                            <a onclick="navigateSupplier('orders')" class="mt-4 text-primary text-sm hover:underline cursor-pointer block">عرض الطلبات الجديدة ←</a>
+                        </div>
+
+                        <!-- In Delivery Card -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">قيد التوصيل</p>
+                                    <p class="text-3xl font-bold text-status-delivering mt-1">3</p>
+                                </div>
+                                <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+                                    <span class="text-2xl">🚚</span>
+                                </div>
+                            </div>
+                            <p class="mt-4 text-sm text-gray-500">2 سائقين نشطين</p>
+                        </div>
+
+                        <!-- Completed Today Card -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-500 text-sm">مكتمل اليوم</p>
+                                    <p class="text-3xl font-bold text-status-completed mt-1">12</p>
+                                </div>
+                                <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                    <span class="text-2xl">✅</span>
+                                </div>
+                            </div>
+                            <p class="mt-4 text-sm text-green-600">↑ 20% من أمس</p>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row: New Orders and Driver Status -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                        <!-- T048: New Orders List -->
+                        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm overflow-hidden">
+                            <div class="px-6 py-4 border-b flex justify-between items-center">
+                                <h3 class="text-lg font-bold text-gray-800">طلبات تحتاج إجراء</h3>
+                                <a onclick="navigateSupplier('orders')" class="text-primary text-sm hover:underline cursor-pointer">عرض الكل</a>
+                            </div>
+                            <div class="p-4 space-y-4">
+                                <!-- Order Card 1 -->
+                                <div class="border border-blue-200 bg-blue-50 rounded-lg p-4">
+                                    <div class="flex justify-between items-start mb-3">
+                                        <div>
+                                            <span class="text-sm font-bold text-gray-800">ORD-003</span>
+                                            <span class="mr-2 px-2 py-0.5 text-xs rounded-full bg-status-new/20 text-status-new">جديد</span>
+                                        </div>
+                                        <span class="text-xs text-gray-500">منذ 30 دقيقة</span>
+                                    </div>
+                                    <div class="text-sm text-gray-600 mb-3">
+                                        <p class="font-medium">مسجد الرحمة - جدة، الحمراء</p>
+                                        <p class="text-xs mt-1">كرتون ماء زمزم × 15</p>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-bold text-primary">675 ر.س</span>
+                                        <button onclick="navigateSupplier('orders')" class="px-3 py-1 bg-primary text-white text-sm rounded-lg hover:bg-primary-dark">تعيين سائق</button>
+                                    </div>
+                                </div>
+
+                                <!-- Order Card 2 -->
+                                <div class="border border-blue-200 bg-blue-50 rounded-lg p-4">
+                                    <div class="flex justify-between items-start mb-3">
+                                        <div>
+                                            <span class="text-sm font-bold text-gray-800">ORD-006</span>
+                                            <span class="mr-2 px-2 py-0.5 text-xs rounded-full bg-status-new/20 text-status-new">جديد</span>
+                                        </div>
+                                        <span class="text-xs text-gray-500">منذ ساعة</span>
+                                    </div>
+                                    <div class="text-sm text-gray-600 mb-3">
+                                        <p class="font-medium">مسجد الصديق - الرياض، السليمانية</p>
+                                        <p class="text-xs mt-1">صندوق ماء صغير × 50</p>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-bold text-primary">150 ر.س</span>
+                                        <button onclick="navigateSupplier('orders')" class="px-3 py-1 bg-primary text-white text-sm rounded-lg hover:bg-primary-dark">تعيين سائق</button>
+                                    </div>
+                                </div>
+
+                                <!-- Order Card 3 -->
+                                <div class="border border-blue-200 bg-blue-50 rounded-lg p-4">
+                                    <div class="flex justify-between items-start mb-3">
+                                        <div>
+                                            <span class="text-sm font-bold text-gray-800">ORD-009</span>
+                                            <span class="mr-2 px-2 py-0.5 text-xs rounded-full bg-status-new/20 text-status-new">جديد</span>
+                                        </div>
+                                        <span class="text-xs text-gray-500">منذ ساعتين</span>
+                                    </div>
+                                    <div class="text-sm text-gray-600 mb-3">
+                                        <p class="font-medium">مسجد الفاتح - الرياض، العليا</p>
+                                        <p class="text-xs mt-1">جالون ماء 20 لتر × 12</p>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-bold text-primary">180 ر.س</span>
+                                        <button onclick="navigateSupplier('orders')" class="px-3 py-1 bg-primary text-white text-sm rounded-lg hover:bg-primary-dark">تعيين سائق</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- T049: Driver Status Section -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">حالة السائقين</h3>
+                            <div class="space-y-4">
+                                <!-- Driver 1 - Online -->
+                                <div class="flex items-center gap-4 p-3 bg-green-50 rounded-lg">
+                                    <div class="relative">
+                                        <div class="w-10 h-10 bg-green-200 rounded-full flex items-center justify-center text-green-700 font-bold">أ</div>
+                                        <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></div>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">أحمد محمد</p>
+                                        <p class="text-xs text-gray-500">2 طلبات حالية</p>
+                                    </div>
+                                    <span class="text-xs text-green-600 bg-green-100 px-2 py-1 rounded-full">متصل</span>
+                                </div>
+
+                                <!-- Driver 2 - Online -->
+                                <div class="flex items-center gap-4 p-3 bg-green-50 rounded-lg">
+                                    <div class="relative">
+                                        <div class="w-10 h-10 bg-green-200 rounded-full flex items-center justify-center text-green-700 font-bold">خ</div>
+                                        <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></div>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">خالد سعد</p>
+                                        <p class="text-xs text-gray-500">متاح للطلبات</p>
+                                    </div>
+                                    <span class="text-xs text-green-600 bg-green-100 px-2 py-1 rounded-full">متصل</span>
+                                </div>
+
+                                <!-- Driver 3 - Online -->
+                                <div class="flex items-center gap-4 p-3 bg-green-50 rounded-lg">
+                                    <div class="relative">
+                                        <div class="w-10 h-10 bg-green-200 rounded-full flex items-center justify-center text-green-700 font-bold">ف</div>
+                                        <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></div>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">فيصل الدوسري</p>
+                                        <p class="text-xs text-gray-500">1 طلب حالي</p>
+                                    </div>
+                                    <span class="text-xs text-green-600 bg-green-100 px-2 py-1 rounded-full">متصل</span>
+                                </div>
+
+                                <!-- Driver 4 - Offline -->
+                                <div class="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
+                                    <div class="relative">
+                                        <div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 font-bold">ن</div>
+                                        <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-gray-400 rounded-full border-2 border-white"></div>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-800">ناصر العنزي</p>
+                                        <p class="text-xs text-gray-500">آخر ظهور: 2 ساعة</p>
+                                    </div>
+                                    <span class="text-xs text-gray-500 bg-gray-200 px-2 py-1 rounded-full">غير متصل</span>
+                                </div>
+                            </div>
+                            <a onclick="navigateSupplier('drivers')" class="mt-4 text-primary text-sm hover:underline cursor-pointer block text-center">عرض جميع السائقين</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============================================== -->
+                <!-- T051-T057: Supplier Orders Screen (US10) -->
+                <!-- ============================================== -->
+                <div id="supplier-screen-orders" class="screen fade-in">
+
+                    <!-- T052: Order Tabs -->
+                    <div class="bg-white rounded-xl shadow-sm mb-6">
+                        <div class="flex border-b">
+                            <button onclick="switchSupplierOrdersTab('new')" id="tab-supplier-new"
+                                    class="flex-1 px-6 py-4 text-center font-medium border-b-2 border-primary text-primary">
+                                جديد <span class="bg-status-new text-white text-xs px-2 py-0.5 rounded-full mr-1">5</span>
+                            </button>
+                            <button onclick="switchSupplierOrdersTab('progress')" id="tab-supplier-progress"
+                                    class="flex-1 px-6 py-4 text-center font-medium text-gray-500 hover:text-gray-700">
+                                جاري التوصيل <span class="bg-status-delivering text-white text-xs px-2 py-0.5 rounded-full mr-1">3</span>
+                            </button>
+                            <button onclick="switchSupplierOrdersTab('completed')" id="tab-supplier-completed"
+                                    class="flex-1 px-6 py-4 text-center font-medium text-gray-500 hover:text-gray-700">
+                                مكتمل <span class="bg-status-completed text-white text-xs px-2 py-0.5 rounded-full mr-1">12</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tab Content: New Orders -->
+                    <div id="supplier-orders-new" class="space-y-4">
+                        <!-- T053-T055: Order Card with Assign Driver -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex flex-col lg:flex-row gap-6">
+                                <!-- Order Info -->
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <div>
+                                            <span class="text-lg font-bold text-gray-800">ORD-003</span>
+                                            <span class="mr-2 px-3 py-1 text-xs rounded-full bg-status-new/20 text-status-new">جديد</span>
+                                        </div>
+                                        <span class="text-sm text-gray-500">11:00</span>
+                                    </div>
+                                    <div class="space-y-2 text-sm">
+                                        <p><span class="text-gray-500">المسجد:</span> <span class="font-medium">مسجد الرحمة</span></p>
+                                        <p><span class="text-gray-500">الموقع:</span> جدة - الحمراء</p>
+                                        <p><span class="text-gray-500">الطلب:</span> كرتون ماء زمزم × 15</p>
+                                        <p><span class="text-gray-500">جهة الاتصال:</span> فهد العمري - 0551234567</p>
+                                    </div>
+                                    <div class="mt-4 pt-4 border-t">
+                                        <span class="text-xl font-bold text-primary">675 ر.س</span>
+                                    </div>
+                                </div>
+
+                                <!-- T055: Driver Assignment -->
+                                <div class="lg:w-72 bg-gray-50 rounded-lg p-4">
+                                    <h4 class="font-bold text-gray-700 mb-3">تعيين سائق</h4>
+                                    <div class="space-y-2 max-h-48 overflow-y-auto">
+                                        <div class="flex items-center justify-between p-2 bg-white rounded-lg border hover:border-primary cursor-pointer" onclick="assignDriver('ORD-003', 1)">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                                <span class="text-sm font-medium">أحمد محمد</span>
+                                            </div>
+                                            <span class="text-xs text-gray-500">2 طلبات</span>
+                                        </div>
+                                        <div class="flex items-center justify-between p-2 bg-white rounded-lg border hover:border-primary cursor-pointer" onclick="assignDriver('ORD-003', 2)">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                                <span class="text-sm font-medium">خالد سعد</span>
+                                            </div>
+                                            <span class="text-xs text-gray-500">0 طلبات</span>
+                                        </div>
+                                        <div class="flex items-center justify-between p-2 bg-white rounded-lg border hover:border-primary cursor-pointer" onclick="assignDriver('ORD-003', 3)">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                                <span class="text-sm font-medium">فيصل الدوسري</span>
+                                            </div>
+                                            <span class="text-xs text-gray-500">1 طلب</span>
+                                        </div>
+                                        <div class="flex items-center justify-between p-2 bg-gray-100 rounded-lg border opacity-50">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-2 h-2 bg-gray-400 rounded-full"></div>
+                                                <span class="text-sm font-medium text-gray-400">ناصر العنزي</span>
+                                            </div>
+                                            <span class="text-xs text-gray-400">غير متصل</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Order Card 2 -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex flex-col lg:flex-row gap-6">
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <div>
+                                            <span class="text-lg font-bold text-gray-800">ORD-006</span>
+                                            <span class="mr-2 px-3 py-1 text-xs rounded-full bg-status-new/20 text-status-new">جديد</span>
+                                        </div>
+                                        <span class="text-sm text-gray-500">07:45</span>
+                                    </div>
+                                    <div class="space-y-2 text-sm">
+                                        <p><span class="text-gray-500">المسجد:</span> <span class="font-medium">مسجد الصديق</span></p>
+                                        <p><span class="text-gray-500">الموقع:</span> الرياض - السليمانية</p>
+                                        <p><span class="text-gray-500">الطلب:</span> صندوق ماء صغير × 50</p>
+                                        <p><span class="text-gray-500">جهة الاتصال:</span> يوسف الشمري - 0541234567</p>
+                                    </div>
+                                    <div class="mt-4 pt-4 border-t">
+                                        <span class="text-xl font-bold text-primary">150 ر.س</span>
+                                    </div>
+                                </div>
+                                <div class="lg:w-72 bg-gray-50 rounded-lg p-4">
+                                    <h4 class="font-bold text-gray-700 mb-3">تعيين سائق</h4>
+                                    <div class="space-y-2 max-h-48 overflow-y-auto">
+                                        <div class="flex items-center justify-between p-2 bg-white rounded-lg border hover:border-primary cursor-pointer" onclick="assignDriver('ORD-006', 1)">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                                <span class="text-sm font-medium">أحمد محمد</span>
+                                            </div>
+                                            <span class="text-xs text-gray-500">2 طلبات</span>
+                                        </div>
+                                        <div class="flex items-center justify-between p-2 bg-white rounded-lg border hover:border-primary cursor-pointer" onclick="assignDriver('ORD-006', 2)">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                                <span class="text-sm font-medium">خالد سعد</span>
+                                            </div>
+                                            <span class="text-xs text-gray-500">0 طلبات</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Order Card 3 -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex flex-col lg:flex-row gap-6">
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <div>
+                                            <span class="text-lg font-bold text-gray-800">ORD-009</span>
+                                            <span class="mr-2 px-3 py-1 text-xs rounded-full bg-status-new/20 text-status-new">جديد</span>
+                                        </div>
+                                        <span class="text-sm text-gray-500">13:15</span>
+                                    </div>
+                                    <div class="space-y-2 text-sm">
+                                        <p><span class="text-gray-500">المسجد:</span> <span class="font-medium">مسجد الفاتح</span></p>
+                                        <p><span class="text-gray-500">الموقع:</span> الرياض - العليا</p>
+                                        <p><span class="text-gray-500">الطلب:</span> جالون ماء 20 لتر × 12</p>
+                                        <p><span class="text-gray-500">جهة الاتصال:</span> عبدالله أحمد - 0501234567</p>
+                                    </div>
+                                    <div class="mt-4 pt-4 border-t">
+                                        <span class="text-xl font-bold text-primary">180 ر.س</span>
+                                    </div>
+                                </div>
+                                <div class="lg:w-72 bg-gray-50 rounded-lg p-4">
+                                    <h4 class="font-bold text-gray-700 mb-3">تعيين سائق</h4>
+                                    <div class="space-y-2 max-h-48 overflow-y-auto">
+                                        <div class="flex items-center justify-between p-2 bg-white rounded-lg border hover:border-primary cursor-pointer" onclick="assignDriver('ORD-009', 2)">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                                <span class="text-sm font-medium">خالد سعد</span>
+                                            </div>
+                                            <span class="text-xs text-gray-500">0 طلبات</span>
+                                        </div>
+                                        <div class="flex items-center justify-between p-2 bg-white rounded-lg border hover:border-primary cursor-pointer" onclick="assignDriver('ORD-009', 3)">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                                <span class="text-sm font-medium">فيصل الدوسري</span>
+                                            </div>
+                                            <span class="text-xs text-gray-500">1 طلب</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab Content: In Progress Orders -->
+                    <div id="supplier-orders-progress" class="space-y-4 hidden">
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <span class="text-lg font-bold text-gray-800">ORD-001</span>
+                                    <span class="mr-2 px-3 py-1 text-xs rounded-full bg-status-delivering/20 text-status-delivering">قيد التوصيل</span>
+                                </div>
+                                <span class="text-sm text-gray-500">10:30</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <p><span class="text-gray-500">المسجد:</span> <span class="font-medium">مسجد الفاتح</span></p>
+                                    <p><span class="text-gray-500">الموقع:</span> الرياض - العليا</p>
+                                </div>
+                                <div>
+                                    <p><span class="text-gray-500">السائق:</span> <span class="font-medium text-green-600">أحمد محمد</span></p>
+                                    <p><span class="text-gray-500">الهاتف:</span> 0551234567</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t flex justify-between items-center">
+                                <span class="text-xl font-bold text-primary">450 ر.س</span>
+                                <span class="text-sm text-orange-600">🚚 السائق في الطريق</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <span class="text-lg font-bold text-gray-800">ORD-010</span>
+                                    <span class="mr-2 px-3 py-1 text-xs rounded-full bg-status-delivering/20 text-status-delivering">قيد التوصيل</span>
+                                </div>
+                                <span class="text-sm text-gray-500">10:00</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <p><span class="text-gray-500">المسجد:</span> <span class="font-medium">مسجد النور</span></p>
+                                    <p><span class="text-gray-500">الموقع:</span> الرياض - النخيل</p>
+                                </div>
+                                <div>
+                                    <p><span class="text-gray-500">السائق:</span> <span class="font-medium text-green-600">فيصل الدوسري</span></p>
+                                    <p><span class="text-gray-500">الهاتف:</span> 0553456789</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t flex justify-between items-center">
+                                <span class="text-xl font-bold text-primary">120 ر.س</span>
+                                <span class="text-sm text-orange-600">🚚 السائق في الطريق</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab Content: Completed Orders -->
+                    <div id="supplier-orders-completed" class="space-y-4 hidden">
+                        <div class="bg-white rounded-xl shadow-sm p-6 opacity-75">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <span class="text-lg font-bold text-gray-800">ORD-002</span>
+                                    <span class="mr-2 px-3 py-1 text-xs rounded-full bg-status-completed/20 text-status-completed">مكتمل</span>
+                                </div>
+                                <span class="text-sm text-gray-500">09:15</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <p><span class="text-gray-500">المسجد:</span> مسجد النور</p>
+                                    <p><span class="text-gray-500">السائق:</span> خالد سعد</p>
+                                </div>
+                                <div>
+                                    <p><span class="text-gray-500">وقت التوصيل:</span> 10:15</p>
+                                    <p><span class="text-gray-500">المدة:</span> 1 ساعة</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t flex justify-between items-center">
+                                <span class="text-xl font-bold text-gray-600">160 ر.س</span>
+                                <span class="text-sm text-green-600">✓ تم التوصيل</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm p-6 opacity-75">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <span class="text-lg font-bold text-gray-800">ORD-012</span>
+                                    <span class="mr-2 px-3 py-1 text-xs rounded-full bg-status-completed/20 text-status-completed">مكتمل</span>
+                                </div>
+                                <span class="text-sm text-gray-500">أمس 09:00</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <p><span class="text-gray-500">المسجد:</span> مسجد التقوى</p>
+                                    <p><span class="text-gray-500">السائق:</span> خالد سعد</p>
+                                </div>
+                                <div>
+                                    <p><span class="text-gray-500">وقت التوصيل:</span> 11:00</p>
+                                    <p><span class="text-gray-500">المدة:</span> 2 ساعة</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t flex justify-between items-center">
+                                <span class="text-xl font-bold text-gray-600">540 ر.س</span>
+                                <span class="text-sm text-green-600">✓ تم التوصيل</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============================================== -->
+                <!-- T083-T084: Supplier Drivers Screen (US11) -->
+                <!-- ============================================== -->
+                <div id="supplier-screen-drivers" class="screen fade-in">
+                    <h2 class="text-xl font-bold text-gray-800 mb-6">السائقين</h2>
+
+                    <!-- Driver Cards Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Driver Card 1 - Online -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center text-primary text-xl">👨‍✈️</div>
+                                    <div>
+                                        <h3 class="font-bold text-gray-800">أحمد محمد</h3>
+                                        <p class="text-sm text-gray-500">0551234567</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                    <span class="text-sm text-green-600">متصل</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 pt-4 border-t">
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold text-primary">2</p>
+                                    <p class="text-xs text-gray-500">طلبات حالية</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold text-gray-700">5</p>
+                                    <p class="text-xs text-gray-500">طلبات اليوم</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Driver Card 2 - Online -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center text-primary text-xl">👨‍✈️</div>
+                                    <div>
+                                        <h3 class="font-bold text-gray-800">خالد سعد</h3>
+                                        <p class="text-sm text-gray-500">0552345678</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                    <span class="text-sm text-green-600">متصل</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 pt-4 border-t">
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold text-primary">0</p>
+                                    <p class="text-xs text-gray-500">طلبات حالية</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold text-gray-700">4</p>
+                                    <p class="text-xs text-gray-500">طلبات اليوم</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Driver Card 3 - Online -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center text-primary text-xl">👨‍✈️</div>
+                                    <div>
+                                        <h3 class="font-bold text-gray-800">فيصل الدوسري</h3>
+                                        <p class="text-sm text-gray-500">0553456789</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                    <span class="text-sm text-green-600">متصل</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 pt-4 border-t">
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold text-primary">1</p>
+                                    <p class="text-xs text-gray-500">طلبات حالية</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold text-gray-700">3</p>
+                                    <p class="text-xs text-gray-500">طلبات اليوم</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Driver Card 4 - Offline -->
+                        <div class="bg-white rounded-xl shadow-sm p-6 opacity-60">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center text-gray-400 text-xl">👨‍✈️</div>
+                                    <div>
+                                        <h3 class="font-bold text-gray-800">ناصر العنزي</h3>
+                                        <p class="text-sm text-gray-500">0556789012</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-3 h-3 bg-gray-400 rounded-full"></div>
+                                    <span class="text-sm text-gray-500">غير متصل</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 pt-4 border-t">
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold text-gray-400">0</p>
+                                    <p class="text-xs text-gray-500">طلبات حالية</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold text-gray-400">0</p>
+                                    <p class="text-xs text-gray-500">طلبات اليوم</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============================================== -->
+                <!-- T085-T088: Supplier Financials Screen (US12) -->
+                <!-- ============================================== -->
+                <div id="supplier-screen-financials" class="screen fade-in">
+                    <h2 class="text-xl font-bold text-gray-800 mb-6">المالية</h2>
+
+                    <!-- Balance Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <!-- Current Balance - Prominent -->
+                        <div class="bg-gradient-to-br from-primary to-primary-dark rounded-2xl p-6 text-white md:col-span-2">
+                            <div class="flex items-center gap-3 mb-4">
+                                <span class="text-3xl">💰</span>
+                                <span class="text-lg opacity-90">الرصيد الحالي</span>
+                            </div>
+                            <p class="text-4xl font-bold mb-2">15,000 ر.س</p>
+                            <p class="text-sm opacity-75">متاح للسحب</p>
+                        </div>
+
+                        <!-- Pending Payment -->
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <div class="flex items-center gap-3 mb-4">
+                                <span class="text-2xl">⏳</span>
+                                <span class="text-sm text-gray-500">قيد المعالجة</span>
+                            </div>
+                            <p class="text-3xl font-bold text-orange-500">3,500 ر.س</p>
+                            <p class="text-xs text-gray-400 mt-1">طلبات لم تُحصّل بعد</p>
+                        </div>
+                    </div>
+
+                    <!-- Summary Stats -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                        <div class="bg-white rounded-xl shadow-sm p-4 text-center">
+                            <p class="text-2xl font-bold text-gray-800">125,000</p>
+                            <p class="text-xs text-gray-500">إجمالي الأرباح (ر.س)</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-4 text-center">
+                            <p class="text-2xl font-bold text-green-600">110,000</p>
+                            <p class="text-xs text-gray-500">المحصّل (ر.س)</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-4 text-center">
+                            <p class="text-2xl font-bold text-gray-800">156</p>
+                            <p class="text-xs text-gray-500">إجمالي الطلبات</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-4 text-center">
+                            <p class="text-2xl font-bold text-gray-800">45</p>
+                            <p class="text-xs text-gray-500">ر.س / متوسط الطلب</p>
+                        </div>
+                    </div>
+
+                    <!-- Payment History -->
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b flex justify-between items-center">
+                            <h3 class="font-bold text-gray-800">سجل المدفوعات</h3>
+                            <div class="flex gap-2">
+                                <input type="date" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                                <input type="date" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">التاريخ</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المرجع</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">المبلغ</th>
+                                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500">الحالة</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm">2026-01-10</td>
+                                        <td class="px-4 py-3 text-sm text-gray-500">PAY-20260110-001</td>
+                                        <td class="px-4 py-3 text-sm font-medium text-green-600">+25,000 ر.س</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">مكتمل</span></td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm">2026-01-05</td>
+                                        <td class="px-4 py-3 text-sm text-gray-500">PAY-20260105-001</td>
+                                        <td class="px-4 py-3 text-sm font-medium text-green-600">+18,500 ر.س</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">مكتمل</span></td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm">2026-01-01</td>
+                                        <td class="px-4 py-3 text-sm text-gray-500">PAY-20260101-001</td>
+                                        <td class="px-4 py-3 text-sm font-medium text-green-600">+22,000 ر.س</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">مكتمل</span></td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm">2025-12-25</td>
+                                        <td class="px-4 py-3 text-sm text-gray-500">PAY-20251225-001</td>
+                                        <td class="px-4 py-3 text-sm font-medium text-green-600">+20,000 ر.س</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">مكتمل</span></td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm">2025-12-20</td>
+                                        <td class="px-4 py-3 text-sm text-gray-500">PAY-20251220-001</td>
+                                        <td class="px-4 py-3 text-sm font-medium text-green-600">+15,000 ر.س</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">مكتمل</span></td>
+                                    </tr>
+                                    <tr class="table-row">
+                                        <td class="px-4 py-3 text-sm">2025-12-15</td>
+                                        <td class="px-4 py-3 text-sm text-gray-500">PAY-20251215-001</td>
+                                        <td class="px-4 py-3 text-sm font-medium text-green-600">+9,500 ر.س</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">مكتمل</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- T008: Modals Container -->
+    <!-- ============================================== -->
+    <div id="modals-container">
+
+        <!-- T038-T042: Order Details Modal -->
+        <div id="modal-order-details" class="fixed inset-0 z-50 hidden" onclick="handleModalBackdropClick(event)">
+            <div class="modal-backdrop fixed inset-0 flex items-center justify-center p-4">
+                <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden" onclick="event.stopPropagation()">
+                    <!-- Modal Header -->
+                    <div class="px-6 py-4 border-b flex justify-between items-center bg-gray-50">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">تفاصيل الطلب</h2>
+                            <p class="text-sm text-gray-500">رقم الطلب: ORD-001</p>
+                        </div>
+                        <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                    </div>
+
+                    <!-- Modal Body -->
+                    <div class="p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
+                        <!-- Order Info Section -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                            <!-- Order Info -->
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h3 class="font-bold text-gray-700 mb-3">معلومات الطلب</h3>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">التاريخ:</span>
+                                        <span class="text-gray-800">2026-01-11 10:30</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">الحالة:</span>
+                                        <span class="px-2 py-0.5 text-xs rounded-full bg-status-delivering/20 text-status-delivering">قيد التوصيل</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">المبلغ الإجمالي:</span>
+                                        <span class="text-gray-800 font-bold">450 ر.س</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Mosque Info -->
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h3 class="font-bold text-gray-700 mb-3">معلومات المسجد</h3>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">الاسم:</span>
+                                        <span class="text-gray-800">مسجد الفاتح</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">الموقع:</span>
+                                        <span class="text-gray-800">الرياض - العليا</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">جهة الاتصال:</span>
+                                        <span class="text-gray-800">عبدالله أحمد</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">الهاتف:</span>
+                                        <span class="text-gray-800 dir-ltr">0501234567</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Supplier & Driver Info -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                            <div class="bg-blue-50 rounded-lg p-4">
+                                <h3 class="font-bold text-gray-700 mb-3">المورد</h3>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">الاسم:</span>
+                                        <span class="text-gray-800">مؤسسة الماء النقي</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">الهاتف:</span>
+                                        <span class="text-gray-800">0112345678</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-green-50 rounded-lg p-4">
+                                <h3 class="font-bold text-gray-700 mb-3">السائق</h3>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">الاسم:</span>
+                                        <span class="text-gray-800">أحمد محمد</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">الهاتف:</span>
+                                        <span class="text-gray-800">0551234567</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- T039: Items Table -->
+                        <div class="mb-6">
+                            <h3 class="font-bold text-gray-700 mb-3">المنتجات</h3>
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="px-4 py-2 text-right">المنتج</th>
+                                        <th class="px-4 py-2 text-right">الكمية</th>
+                                        <th class="px-4 py-2 text-right">سعر الوحدة</th>
+                                        <th class="px-4 py-2 text-right">المجموع</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b">
+                                        <td class="px-4 py-3">كرتون ماء زمزم</td>
+                                        <td class="px-4 py-3">10</td>
+                                        <td class="px-4 py-3">45 ر.س</td>
+                                        <td class="px-4 py-3 font-bold">450 ر.س</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="bg-gray-50">
+                                    <tr>
+                                        <td colspan="3" class="px-4 py-2 text-left font-bold">الإجمالي:</td>
+                                        <td class="px-4 py-2 font-bold text-primary">450 ر.س</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <!-- T040: Status Timeline -->
+                        <div class="mb-6">
+                            <h3 class="font-bold text-gray-700 mb-3">سجل الحالة</h3>
+                            <div class="relative pr-6 border-r-2 border-gray-200 space-y-4">
+                                <div class="relative">
+                                    <div class="absolute -right-[25px] w-4 h-4 bg-blue-500 rounded-full border-2 border-white"></div>
+                                    <div class="bg-blue-50 rounded-lg p-3">
+                                        <div class="flex justify-between text-sm">
+                                            <span class="font-medium text-blue-700">جديد</span>
+                                            <span class="text-gray-500">10:30</span>
+                                        </div>
+                                        <p class="text-xs text-gray-600 mt-1">تم إنشاء الطلب - النظام</p>
+                                    </div>
+                                </div>
+                                <div class="relative">
+                                    <div class="absolute -right-[25px] w-4 h-4 bg-yellow-500 rounded-full border-2 border-white"></div>
+                                    <div class="bg-yellow-50 rounded-lg p-3">
+                                        <div class="flex justify-between text-sm">
+                                            <span class="font-medium text-yellow-700">قيد المعالجة</span>
+                                            <span class="text-gray-500">10:45</span>
+                                        </div>
+                                        <p class="text-xs text-gray-600 mt-1">تم قبول الطلب - مؤسسة الماء النقي</p>
+                                    </div>
+                                </div>
+                                <div class="relative">
+                                    <div class="absolute -right-[25px] w-4 h-4 bg-orange-500 rounded-full border-2 border-white"></div>
+                                    <div class="bg-orange-50 rounded-lg p-3">
+                                        <div class="flex justify-between text-sm">
+                                            <span class="font-medium text-orange-700">قيد التوصيل</span>
+                                            <span class="text-gray-500">11:00</span>
+                                        </div>
+                                        <p class="text-xs text-gray-600 mt-1">السائق في الطريق - أحمد محمد</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- T041: Delivery Proof Photo Placeholder -->
+                        <div class="mb-6">
+                            <h3 class="font-bold text-gray-700 mb-3">صورة التوصيل</h3>
+                            <div class="bg-gray-100 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                                <span class="text-4xl text-gray-400">📷</span>
+                                <p class="text-gray-500 mt-2">لم يتم رفع صورة التوصيل بعد</p>
+                            </div>
+                        </div>
+
+                        <!-- T042: Status Change & Notes -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">تغيير الحالة</label>
+                                <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                    <option value="delivering" selected>قيد التوصيل</option>
+                                    <option value="completed">مكتمل</option>
+                                    <option value="cancelled">ملغي</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">ملاحظات</label>
+                                <input type="text" placeholder="أضف ملاحظة..."
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modal Footer -->
+                    <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-3">
+                        <button onclick="closeModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100">إغلاق</button>
+                        <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">حفظ التغييرات</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- T063-T065: Mosque Form Modal -->
+        <div id="modal-mosque-form" class="fixed inset-0 z-50 hidden" onclick="handleModalBackdropClick(event)">
+            <div class="modal-backdrop fixed inset-0 flex items-center justify-center p-4">
+                <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-hidden" onclick="event.stopPropagation()">
+                    <!-- Modal Header -->
+                    <div class="px-6 py-4 border-b flex justify-between items-center bg-gray-50">
+                        <h2 class="text-xl font-bold text-gray-800">إضافة مسجد جديد</h2>
+                        <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                    </div>
+
+                    <!-- Modal Body -->
+                    <div class="p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
+                        <form class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">اسم المسجد</label>
+                                <input type="text" placeholder="مثال: مسجد الفاتح"
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">المدينة</label>
+                                    <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                        <option value="">اختر المدينة</option>
+                                        <option>الرياض</option>
+                                        <option>جدة</option>
+                                        <option>مكة المكرمة</option>
+                                        <option>المدينة المنورة</option>
+                                        <option>الدمام</option>
+                                        <option>الخبر</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">الحي</label>
+                                    <input type="text" placeholder="مثال: العليا"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">العنوان التفصيلي</label>
+                                <input type="text" placeholder="الشارع، المعالم القريبة..."
+                                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                            </div>
+
+                            <!-- Map Placeholder -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">الموقع على الخريطة</label>
+                                <div class="bg-gray-100 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                                    <span class="text-4xl text-gray-400">🗺️</span>
+                                    <p class="text-gray-500 mt-2">اضغط لتحديد الموقع على الخريطة</p>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">المورد المسؤول</label>
+                                <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                    <option value="">اختر المورد</option>
+                                    <option>مؤسسة الماء النقي</option>
+                                    <option>شركة مياه الصفاء</option>
+                                    <option>مؤسسة العذب للمياه</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">اسم جهة الاتصال</label>
+                                    <input type="text" placeholder="اسم المسؤول"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">رقم الهاتف</label>
+                                    <input type="tel" placeholder="05XXXXXXXX"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                                <span class="text-sm text-gray-700">المسجد نشط ويستقبل الطلبات</span>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Modal Footer -->
+                    <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-3">
+                        <button onclick="closeModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100">إلغاء</button>
+                        <button onclick="closeModal(); showToast('تم حفظ المسجد بنجاح', 'success')" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">حفظ المسجد</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ============================================== -->
+    <!-- T008: Toast Notifications Container -->
+    <!-- ============================================== -->
+    <div id="toast-container" class="fixed bottom-4 left-4 z-[60] space-y-2">
+        <!-- Toasts will be dynamically added here -->
+    </div>
+
+    <!-- ============================================== -->
+    <!-- JavaScript: Core Functions (T009-T012) -->
+    <!-- ============================================== -->
+    <script>
+        // ==========================================
+        // T020: Cities Array (Saudi Cities in Arabic)
+        // ==========================================
+        const cities = [
+            'الرياض', 'جدة', 'مكة المكرمة', 'المدينة المنورة', 'الدمام',
+            'الخبر', 'الطائف', 'بريدة', 'خميس مشيط', 'أبها'
+        ];
+
+        // ==========================================
+        // T013: Sample Orders Data
+        // ==========================================
+        const sampleOrders = [
+            {
+                id: 'ORD-001', date: '2026-01-11', time: '10:30', mosqueId: 1,
+                mosqueName: 'مسجد الفاتح', city: 'الرياض', district: 'العليا',
+                supplierId: 1, supplierName: 'مؤسسة الماء النقي',
+                driverId: 1, driverName: 'أحمد محمد',
+                items: [{ productId: 1, productName: 'كرتون ماء زمزم', quantity: 10, unitPrice: 45, subtotal: 450 }],
+                amount: 450, status: 'delivering',
+                timeline: [
+                    { status: 'new', timestamp: '2026-01-11T10:30:00', note: 'تم إنشاء الطلب', actor: 'النظام' },
+                    { status: 'processing', timestamp: '2026-01-11T10:45:00', note: 'تم قبول الطلب', actor: 'مؤسسة الماء النقي' },
+                    { status: 'delivering', timestamp: '2026-01-11T11:00:00', note: 'السائق في الطريق', actor: 'أحمد محمد' }
+                ],
+                contactName: 'عبدالله أحمد', contactPhone: '0501234567'
+            },
+            {
+                id: 'ORD-002', date: '2026-01-11', time: '09:15', mosqueId: 2,
+                mosqueName: 'مسجد النور', city: 'الرياض', district: 'النخيل',
+                supplierId: 1, supplierName: 'مؤسسة الماء النقي',
+                driverId: 2, driverName: 'خالد سعد',
+                items: [{ productId: 2, productName: 'قارورة ماء كبيرة', quantity: 20, unitPrice: 8, subtotal: 160 }],
+                amount: 160, status: 'completed',
+                timeline: [
+                    { status: 'new', timestamp: '2026-01-11T09:15:00', note: 'تم إنشاء الطلب', actor: 'النظام' },
+                    { status: 'processing', timestamp: '2026-01-11T09:30:00', note: 'تم قبول الطلب', actor: 'مؤسسة الماء النقي' },
+                    { status: 'delivering', timestamp: '2026-01-11T09:45:00', note: 'السائق في الطريق', actor: 'خالد سعد' },
+                    { status: 'completed', timestamp: '2026-01-11T10:15:00', note: 'تم التوصيل', actor: 'خالد سعد' }
+                ],
+                contactName: 'سعيد محمد', contactPhone: '0509876543'
+            },
+            {
+                id: 'ORD-003', date: '2026-01-11', time: '11:00', mosqueId: 3,
+                mosqueName: 'مسجد الرحمة', city: 'جدة', district: 'الحمراء',
+                supplierId: 2, supplierName: 'شركة مياه الصفاء',
+                driverId: null, driverName: null,
+                items: [{ productId: 1, productName: 'كرتون ماء زمزم', quantity: 15, unitPrice: 45, subtotal: 675 }],
+                amount: 675, status: 'new',
+                timeline: [{ status: 'new', timestamp: '2026-01-11T11:00:00', note: 'تم إنشاء الطلب', actor: 'النظام' }],
+                contactName: 'فهد العمري', contactPhone: '0551234567'
+            },
+            {
+                id: 'ORD-004', date: '2026-01-11', time: '08:00', mosqueId: 4,
+                mosqueName: 'مسجد التقوى', city: 'الرياض', district: 'الملز',
+                supplierId: 1, supplierName: 'مؤسسة الماء النقي',
+                driverId: 1, driverName: 'أحمد محمد',
+                items: [
+                    { productId: 1, productName: 'كرتون ماء زمزم', quantity: 5, unitPrice: 45, subtotal: 225 },
+                    { productId: 3, productName: 'كرتون ماء معدني', quantity: 10, unitPrice: 25, subtotal: 250 }
+                ],
+                amount: 475, status: 'processing',
+                timeline: [
+                    { status: 'new', timestamp: '2026-01-11T08:00:00', note: 'تم إنشاء الطلب', actor: 'النظام' },
+                    { status: 'processing', timestamp: '2026-01-11T08:15:00', note: 'جاري التحضير', actor: 'مؤسسة الماء النقي' }
+                ],
+                contactName: 'محمد الأحمد', contactPhone: '0561234567'
+            },
+            {
+                id: 'ORD-005', date: '2026-01-10', time: '14:30', mosqueId: 5,
+                mosqueName: 'مسجد الإيمان', city: 'الدمام', district: 'الفيصلية',
+                supplierId: 3, supplierName: 'مؤسسة العذب للمياه',
+                driverId: 5, driverName: 'سلطان القحطاني',
+                items: [{ productId: 2, productName: 'قارورة ماء كبيرة', quantity: 30, unitPrice: 8, subtotal: 240 }],
+                amount: 240, status: 'completed',
+                timeline: [
+                    { status: 'new', timestamp: '2026-01-10T14:30:00', note: 'تم إنشاء الطلب', actor: 'النظام' },
+                    { status: 'completed', timestamp: '2026-01-10T16:00:00', note: 'تم التوصيل', actor: 'سلطان القحطاني' }
+                ],
+                contactName: 'علي الدوسري', contactPhone: '0531234567'
+            },
+            {
+                id: 'ORD-006', date: '2026-01-11', time: '07:45', mosqueId: 6,
+                mosqueName: 'مسجد الصديق', city: 'الرياض', district: 'السليمانية',
+                supplierId: 1, supplierName: 'مؤسسة الماء النقي',
+                driverId: null, driverName: null,
+                items: [{ productId: 4, productName: 'صندوق ماء صغير', quantity: 50, unitPrice: 3, subtotal: 150 }],
+                amount: 150, status: 'new',
+                timeline: [{ status: 'new', timestamp: '2026-01-11T07:45:00', note: 'تم إنشاء الطلب', actor: 'النظام' }],
+                contactName: 'يوسف الشمري', contactPhone: '0541234567'
+            },
+            {
+                id: 'ORD-007', date: '2026-01-11', time: '12:00', mosqueId: 7,
+                mosqueName: 'مسجد الفرقان', city: 'جدة', district: 'البلد',
+                supplierId: 2, supplierName: 'شركة مياه الصفاء',
+                driverId: 4, driverName: 'عمر الحربي',
+                items: [{ productId: 1, productName: 'كرتون ماء زمزم', quantity: 8, unitPrice: 45, subtotal: 360 }],
+                amount: 360, status: 'delivering',
+                timeline: [
+                    { status: 'new', timestamp: '2026-01-11T12:00:00', note: 'تم إنشاء الطلب', actor: 'النظام' },
+                    { status: 'delivering', timestamp: '2026-01-11T12:30:00', note: 'السائق في الطريق', actor: 'عمر الحربي' }
+                ],
+                contactName: 'ماجد الغامدي', contactPhone: '0571234567'
+            },
+            {
+                id: 'ORD-008', date: '2026-01-10', time: '16:00', mosqueId: 8,
+                mosqueName: 'مسجد البركة', city: 'مكة المكرمة', district: 'العزيزية',
+                supplierId: 2, supplierName: 'شركة مياه الصفاء',
+                driverId: 4, driverName: 'عمر الحربي',
+                items: [{ productId: 1, productName: 'كرتون ماء زمزم', quantity: 25, unitPrice: 45, subtotal: 1125 }],
+                amount: 1125, status: 'cancelled',
+                timeline: [
+                    { status: 'new', timestamp: '2026-01-10T16:00:00', note: 'تم إنشاء الطلب', actor: 'النظام' },
+                    { status: 'cancelled', timestamp: '2026-01-10T16:30:00', note: 'تم الإلغاء بطلب العميل', actor: 'المشرف' }
+                ],
+                contactName: 'عادل الزهراني', contactPhone: '0521234567'
+            },
+            {
+                id: 'ORD-009', date: '2026-01-11', time: '13:15', mosqueId: 1,
+                mosqueName: 'مسجد الفاتح', city: 'الرياض', district: 'العليا',
+                supplierId: 1, supplierName: 'مؤسسة الماء النقي',
+                driverId: null, driverName: null,
+                items: [{ productId: 5, productName: 'جالون ماء 20 لتر', quantity: 12, unitPrice: 15, subtotal: 180 }],
+                amount: 180, status: 'new',
+                timeline: [{ status: 'new', timestamp: '2026-01-11T13:15:00', note: 'تم إنشاء الطلب', actor: 'النظام' }],
+                contactName: 'عبدالله أحمد', contactPhone: '0501234567'
+            },
+            {
+                id: 'ORD-010', date: '2026-01-11', time: '10:00', mosqueId: 2,
+                mosqueName: 'مسجد النور', city: 'الرياض', district: 'النخيل',
+                supplierId: 1, supplierName: 'مؤسسة الماء النقي',
+                driverId: 3, driverName: 'فيصل الدوسري',
+                items: [{ productId: 2, productName: 'قارورة ماء كبيرة', quantity: 15, unitPrice: 8, subtotal: 120 }],
+                amount: 120, status: 'delivering',
+                timeline: [
+                    { status: 'new', timestamp: '2026-01-11T10:00:00', note: 'تم إنشاء الطلب', actor: 'النظام' },
+                    { status: 'delivering', timestamp: '2026-01-11T10:30:00', note: 'السائق في الطريق', actor: 'فيصل الدوسري' }
+                ],
+                contactName: 'سعيد محمد', contactPhone: '0509876543'
+            },
+            {
+                id: 'ORD-011', date: '2026-01-11', time: '14:00', mosqueId: 3,
+                mosqueName: 'مسجد الرحمة', city: 'جدة', district: 'الحمراء',
+                supplierId: 2, supplierName: 'شركة مياه الصفاء',
+                driverId: null, driverName: null,
+                items: [{ productId: 3, productName: 'كرتون ماء معدني', quantity: 20, unitPrice: 25, subtotal: 500 }],
+                amount: 500, status: 'new',
+                timeline: [{ status: 'new', timestamp: '2026-01-11T14:00:00', note: 'تم إنشاء الطلب', actor: 'النظام' }],
+                contactName: 'فهد العمري', contactPhone: '0551234567'
+            },
+            {
+                id: 'ORD-012', date: '2026-01-09', time: '09:00', mosqueId: 4,
+                mosqueName: 'مسجد التقوى', city: 'الرياض', district: 'الملز',
+                supplierId: 1, supplierName: 'مؤسسة الماء النقي',
+                driverId: 2, driverName: 'خالد سعد',
+                items: [{ productId: 1, productName: 'كرتون ماء زمزم', quantity: 12, unitPrice: 45, subtotal: 540 }],
+                amount: 540, status: 'completed',
+                timeline: [
+                    { status: 'new', timestamp: '2026-01-09T09:00:00', note: 'تم إنشاء الطلب', actor: 'النظام' },
+                    { status: 'completed', timestamp: '2026-01-09T11:00:00', note: 'تم التوصيل', actor: 'خالد سعد' }
+                ],
+                contactName: 'محمد الأحمد', contactPhone: '0561234567'
+            }
+        ];
+
+        // ==========================================
+        // T014: Sample Mosques Data
+        // ==========================================
+        const sampleMosques = [
+            { id: 1, name: 'مسجد الفاتح', city: 'الرياض', district: 'العليا', address: 'شارع الملك فهد، حي العليا', supplierId: 1, supplierName: 'مؤسسة الماء النقي', contactName: 'عبدالله أحمد', contactPhone: '0501234567', orderCount: 45, status: 'active' },
+            { id: 2, name: 'مسجد النور', city: 'الرياض', district: 'النخيل', address: 'شارع الأمير سلطان، حي النخيل', supplierId: 1, supplierName: 'مؤسسة الماء النقي', contactName: 'سعيد محمد', contactPhone: '0509876543', orderCount: 38, status: 'active' },
+            { id: 3, name: 'مسجد الرحمة', city: 'جدة', district: 'الحمراء', address: 'شارع فلسطين، حي الحمراء', supplierId: 2, supplierName: 'شركة مياه الصفاء', contactName: 'فهد العمري', contactPhone: '0551234567', orderCount: 32, status: 'active' },
+            { id: 4, name: 'مسجد التقوى', city: 'الرياض', district: 'الملز', address: 'شارع الضباب، حي الملز', supplierId: 1, supplierName: 'مؤسسة الماء النقي', contactName: 'محمد الأحمد', contactPhone: '0561234567', orderCount: 28, status: 'active' },
+            { id: 5, name: 'مسجد الإيمان', city: 'الدمام', district: 'الفيصلية', address: 'شارع الملك سعود، حي الفيصلية', supplierId: 3, supplierName: 'مؤسسة العذب للمياه', contactName: 'علي الدوسري', contactPhone: '0531234567', orderCount: 22, status: 'active' },
+            { id: 6, name: 'مسجد الصديق', city: 'الرياض', district: 'السليمانية', address: 'شارع التخصصي، حي السليمانية', supplierId: 1, supplierName: 'مؤسسة الماء النقي', contactName: 'يوسف الشمري', contactPhone: '0541234567', orderCount: 18, status: 'active' },
+            { id: 7, name: 'مسجد الفرقان', city: 'جدة', district: 'البلد', address: 'شارع قابل، حي البلد', supplierId: 2, supplierName: 'شركة مياه الصفاء', contactName: 'ماجد الغامدي', contactPhone: '0571234567', orderCount: 15, status: 'active' },
+            { id: 8, name: 'مسجد البركة', city: 'مكة المكرمة', district: 'العزيزية', address: 'شارع إبراهيم الخليل، حي العزيزية', supplierId: 2, supplierName: 'شركة مياه الصفاء', contactName: 'عادل الزهراني', contactPhone: '0521234567', orderCount: 12, status: 'inactive' },
+            { id: 9, name: 'مسجد الهدى', city: 'الخبر', district: 'العليا', address: 'شارع الأمير تركي، حي العليا', supplierId: 3, supplierName: 'مؤسسة العذب للمياه', contactName: 'سامي العتيبي', contactPhone: '0591234567', orderCount: 10, status: 'active' }
+        ];
+
+        // ==========================================
+        // T015: Sample Suppliers Data
+        // ==========================================
+        const sampleSuppliers = [
+            { id: 1, name: 'مؤسسة الماء النقي', cities: ['الرياض', 'جدة'], driverCount: 5, activeOrders: 3, totalEarned: 125000, pendingPayment: 15000, paidAmount: 110000, status: 'active', phone: '0112345678', email: 'info@purewater.sa' },
+            { id: 2, name: 'شركة مياه الصفاء', cities: ['جدة', 'مكة المكرمة'], driverCount: 3, activeOrders: 2, totalEarned: 85000, pendingPayment: 8500, paidAmount: 76500, status: 'active', phone: '0126543210', email: 'contact@safa-water.sa' },
+            { id: 3, name: 'مؤسسة العذب للمياه', cities: ['الدمام', 'الخبر'], driverCount: 2, activeOrders: 1, totalEarned: 45000, pendingPayment: 5000, paidAmount: 40000, status: 'active', phone: '0138765432', email: 'info@athb.sa' },
+            { id: 4, name: 'شركة الينابيع', cities: ['الطائف'], driverCount: 1, activeOrders: 0, totalEarned: 12000, pendingPayment: 0, paidAmount: 12000, status: 'inactive', phone: '0127654321', email: 'yanabee@gmail.com' }
+        ];
+
+        // ==========================================
+        // T016: Sample Drivers Data
+        // ==========================================
+        const sampleDrivers = [
+            { id: 1, name: 'أحمد محمد', phone: '0551234567', supplierId: 1, supplierName: 'مؤسسة الماء النقي', city: 'الرياض', todayOrders: 5, currentOrders: 2, isOnline: true, status: 'active' },
+            { id: 2, name: 'خالد سعد', phone: '0552345678', supplierId: 1, supplierName: 'مؤسسة الماء النقي', city: 'الرياض', todayOrders: 4, currentOrders: 0, isOnline: true, status: 'active' },
+            { id: 3, name: 'فيصل الدوسري', phone: '0553456789', supplierId: 1, supplierName: 'مؤسسة الماء النقي', city: 'الرياض', todayOrders: 3, currentOrders: 1, isOnline: true, status: 'active' },
+            { id: 4, name: 'عمر الحربي', phone: '0554567890', supplierId: 2, supplierName: 'شركة مياه الصفاء', city: 'جدة', todayOrders: 6, currentOrders: 1, isOnline: true, status: 'active' },
+            { id: 5, name: 'سلطان القحطاني', phone: '0555678901', supplierId: 3, supplierName: 'مؤسسة العذب للمياه', city: 'الدمام', todayOrders: 2, currentOrders: 0, isOnline: false, status: 'active' },
+            { id: 6, name: 'ناصر العنزي', phone: '0556789012', supplierId: 1, supplierName: 'مؤسسة الماء النقي', city: 'الرياض', todayOrders: 0, currentOrders: 0, isOnline: false, status: 'active' },
+            { id: 7, name: 'سعود المالكي', phone: '0557890123', supplierId: 2, supplierName: 'شركة مياه الصفاء', city: 'مكة المكرمة', todayOrders: 3, currentOrders: 0, isOnline: true, status: 'active' },
+            { id: 8, name: 'بندر الشهري', phone: '0558901234', supplierId: 3, supplierName: 'مؤسسة العذب للمياه', city: 'الخبر', todayOrders: 1, currentOrders: 0, isOnline: false, status: 'inactive' }
+        ];
+
+        // ==========================================
+        // T017: Sample Products Data
+        // ==========================================
+        const sampleProducts = [
+            { id: 1, name: 'كرتون ماء زمزم', description: 'كرتون 12 قارورة ماء زمزم مبارك', unitPrice: 45, unitType: 'كرتون', status: 'active' },
+            { id: 2, name: 'قارورة ماء كبيرة', description: 'قارورة ماء نقي 1.5 لتر', unitPrice: 8, unitType: 'قارورة', status: 'active' },
+            { id: 3, name: 'كرتون ماء معدني', description: 'كرتون 24 قارورة ماء معدني طبيعي', unitPrice: 25, unitType: 'كرتون', status: 'active' },
+            { id: 4, name: 'صندوق ماء صغير', description: 'صندوق 48 قارورة ماء صغيرة 200مل', unitPrice: 3, unitType: 'صندوق', status: 'active' },
+            { id: 5, name: 'جالون ماء 20 لتر', description: 'جالون ماء نقي سعة 20 لتر', unitPrice: 15, unitType: 'جالون', status: 'active' },
+            { id: 6, name: 'ماء مثلج', description: 'كيس ثلج للتبريد', unitPrice: 5, unitType: 'كيس', status: 'inactive' }
+        ];
+
+        // ==========================================
+        // T018: Sample Admin Users Data
+        // ==========================================
+        const sampleAdminUsers = [
+            { id: 1, name: 'محمد عبدالله', email: 'admin@sabeel.sa', role: 'super_admin', roleLabel: 'مدير عام', lastLogin: '2026-01-11T09:00:00', status: 'active' },
+            { id: 2, name: 'أحمد السعيد', email: 'ahmed@sabeel.sa', role: 'admin', roleLabel: 'مدير', lastLogin: '2026-01-10T14:30:00', status: 'active' },
+            { id: 3, name: 'فاطمة الزهراء', email: 'fatima@sabeel.sa', role: 'viewer', roleLabel: 'مشاهد', lastLogin: '2026-01-09T11:00:00', status: 'active' },
+            { id: 4, name: 'عمر الفاروق', email: 'omar@sabeel.sa', role: 'admin', roleLabel: 'مدير', lastLogin: '2026-01-05T08:00:00', status: 'inactive' }
+        ];
+
+        // ==========================================
+        // T019: Sample Payments Data
+        // ==========================================
+        const samplePayments = [
+            { id: 1, supplierId: 1, supplierName: 'مؤسسة الماء النقي', amount: 25000, date: '2026-01-10', status: 'completed', reference: 'PAY-001' },
+            { id: 2, supplierId: 2, supplierName: 'شركة مياه الصفاء', amount: 18000, date: '2026-01-09', status: 'completed', reference: 'PAY-002' },
+            { id: 3, supplierId: 1, supplierName: 'مؤسسة الماء النقي', amount: 15000, date: '2026-01-11', status: 'pending', reference: 'PAY-003' },
+            { id: 4, supplierId: 3, supplierName: 'مؤسسة العذب للمياه', amount: 10000, date: '2026-01-08', status: 'completed', reference: 'PAY-004' },
+            { id: 5, supplierId: 2, supplierName: 'شركة مياه الصفاء', amount: 8500, date: '2026-01-11', status: 'pending', reference: 'PAY-005' },
+            { id: 6, supplierId: 3, supplierName: 'مؤسسة العذب للمياه', amount: 5000, date: '2026-01-11', status: 'pending', reference: 'PAY-006' }
+        ];
+
+        // ==========================================
+        // T009: State Management
+        // ==========================================
+        const state = {
+            currentPanel: 'admin',
+            adminScreen: 'dashboard',
+            supplierScreen: 'dashboard',
+            activeModal: null,
+            activeSettingsTab: 'general',
+            activeSupplierOrdersTab: 'new',
+            activeReportType: 'sales'
+        };
+
+        // Screen titles mapping (Arabic)
+        const adminScreenTitles = {
+            'dashboard': 'لوحة التحكم',
+            'orders': 'الطلبات',
+            'mosques': 'المساجد',
+            'suppliers': 'الموردين',
+            'supplier-details': 'تفاصيل المورد',
+            'drivers': 'السائقين',
+            'products': 'المنتجات',
+            'reports': 'التقارير',
+            'settings': 'الإعدادات'
+        };
+
+        const supplierScreenTitles = {
+            'dashboard': 'الرئيسية',
+            'orders': 'الطلبات',
+            'drivers': 'السائقين',
+            'financials': 'المستحقات'
+        };
+
+        // ==========================================
+        // T009: Panel Switching Function
+        // ==========================================
+        function switchPanel(panel) {
+            state.currentPanel = panel;
+
+            // Toggle panel visibility
+            document.getElementById('panel-admin').classList.toggle('hidden', panel !== 'admin');
+            document.getElementById('panel-supplier').classList.toggle('hidden', panel !== 'supplier');
+
+            // Update panel switcher buttons
+            const btnAdmin = document.getElementById('btn-panel-admin');
+            const btnSupplier = document.getElementById('btn-panel-supplier');
+
+            if (panel === 'admin') {
+                btnAdmin.classList.add('bg-primary');
+                btnAdmin.classList.remove('hover:bg-gray-600');
+                btnSupplier.classList.remove('bg-primary');
+                btnSupplier.classList.add('hover:bg-gray-600');
+            } else {
+                btnSupplier.classList.add('bg-primary');
+                btnSupplier.classList.remove('hover:bg-gray-600');
+                btnAdmin.classList.remove('bg-primary');
+                btnAdmin.classList.add('hover:bg-gray-600');
+            }
+        }
+
+        // ==========================================
+        // T009: Toast Notification Function
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                warning: 'bg-yellow-500',
+                info: 'bg-blue-500'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-3 rounded-lg shadow-lg ${colors[type] || colors.success} text-white toast-enter flex items-center gap-2`;
+
+            // Add icon based on type
+            const icons = {
+                success: '✓',
+                error: '✕',
+                warning: '⚠',
+                info: 'ℹ'
+            };
+
+            toast.innerHTML = `<span class="text-lg">${icons[type] || icons.success}</span><span>${message}</span>`;
+
+            const container = document.getElementById('toast-container');
+            container.appendChild(toast);
+
+            // Auto-remove after 3 seconds
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(-20px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==========================================
+        // T010: Admin Navigation Function
+        // ==========================================
+        function navigateAdmin(screen) {
+            state.adminScreen = screen;
+
+            // Hide all admin screens
+            const screens = document.querySelectorAll('#admin-screens .screen');
+            screens.forEach(s => s.classList.remove('active'));
+
+            // Show target screen
+            const targetScreen = document.getElementById(`screen-${screen}`);
+            if (targetScreen) {
+                targetScreen.classList.add('active');
+            }
+
+            // Update sidebar active state
+            const navItems = document.querySelectorAll('#admin-nav .nav-item');
+            navItems.forEach(item => {
+                item.classList.toggle('active', item.dataset.screen === screen);
+            });
+
+            // Update breadcrumb and title
+            const breadcrumb = document.getElementById('admin-breadcrumb');
+            const title = document.getElementById('admin-title');
+            if (breadcrumb) breadcrumb.textContent = adminScreenTitles[screen] || screen;
+            if (title) title.textContent = adminScreenTitles[screen] || screen;
+        }
+
+        // ==========================================
+        // T011: Supplier Navigation Function
+        // ==========================================
+        function navigateSupplier(screen) {
+            state.supplierScreen = screen;
+
+            // Hide all supplier screens
+            const screens = document.querySelectorAll('#supplier-screens .screen');
+            screens.forEach(s => s.classList.remove('active'));
+
+            // Show target screen
+            const targetScreen = document.getElementById(`supplier-screen-${screen}`);
+            if (targetScreen) {
+                targetScreen.classList.add('active');
+            }
+
+            // Update sidebar active state
+            const navItems = document.querySelectorAll('#supplier-nav .nav-item');
+            navItems.forEach(item => {
+                item.classList.toggle('active', item.dataset.screen === screen);
+            });
+
+            // Update breadcrumb and title
+            const breadcrumb = document.getElementById('supplier-breadcrumb');
+            const title = document.getElementById('supplier-title');
+            if (breadcrumb) breadcrumb.textContent = supplierScreenTitles[screen] || screen;
+            if (title) title.textContent = supplierScreenTitles[screen] || screen;
+        }
+
+        // ==========================================
+        // T012: Modal Functions
+        // ==========================================
+        function openModal(modalId) {
+            state.activeModal = modalId;
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden'; // Prevent background scroll
+            }
+        }
+
+        function closeModal() {
+            if (state.activeModal) {
+                const modal = document.getElementById(state.activeModal);
+                if (modal) {
+                    modal.classList.add('hidden');
+                }
+                state.activeModal = null;
+                document.body.style.overflow = ''; // Restore scroll
+            }
+        }
+
+        // Close modal on backdrop click
+        function handleModalBackdropClick(event) {
+            if (event.target.classList.contains('modal-backdrop')) {
+                closeModal();
+            }
+        }
+
+        // Close modal on Escape key
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape' && state.activeModal) {
+                closeModal();
+            }
+        });
+
+        // ==========================================
+        // T056: Supplier Orders Tab Switching
+        // ==========================================
+        function switchSupplierOrdersTab(tab) {
+            state.activeSupplierOrdersTab = tab;
+
+            // Hide all tab contents
+            document.getElementById('supplier-orders-new').classList.add('hidden');
+            document.getElementById('supplier-orders-progress').classList.add('hidden');
+            document.getElementById('supplier-orders-completed').classList.add('hidden');
+
+            // Show selected tab content
+            document.getElementById(`supplier-orders-${tab}`).classList.remove('hidden');
+
+            // Update tab button styles
+            const tabs = ['new', 'progress', 'completed'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-supplier-${t}`);
+                if (t === tab) {
+                    btn.classList.add('border-b-2', 'border-primary', 'text-primary');
+                    btn.classList.remove('text-gray-500');
+                } else {
+                    btn.classList.remove('border-b-2', 'border-primary', 'text-primary');
+                    btn.classList.add('text-gray-500');
+                }
+            });
+        }
+
+        // ==========================================
+        // T057: Driver Assignment Function
+        // ==========================================
+        function assignDriver(orderId, driverId) {
+            const driver = sampleDrivers.find(d => d.id === driverId);
+            if (driver) {
+                showToast(`تم تعيين ${driver.name} للطلب ${orderId}`, 'success');
+                console.log('Assigned driver:', driver.name, 'to order:', orderId);
+            }
+        }
+
+        // ==========================================
+        // T105: Settings Tab Switching
+        // ==========================================
+        function switchSettingsTab(tab) {
+            state.activeSettingsTab = tab;
+
+            // Hide all tab contents
+            document.getElementById('settings-general').classList.add('hidden');
+            document.getElementById('settings-users').classList.add('hidden');
+            document.getElementById('settings-notifications').classList.add('hidden');
+            document.getElementById('settings-payment').classList.add('hidden');
+
+            // Show selected tab content
+            document.getElementById(`settings-${tab}`).classList.remove('hidden');
+
+            // Update tab button styles
+            const tabs = ['general', 'users', 'notifications', 'payment'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-settings-${t}`);
+                if (t === tab) {
+                    btn.classList.add('border-b-2', 'border-primary', 'text-primary');
+                    btn.classList.remove('text-gray-500');
+                } else {
+                    btn.classList.remove('border-b-2', 'border-primary', 'text-primary');
+                    btn.classList.add('text-gray-500');
+                }
+            });
+        }
+
+        // ==========================================
+        // T043: Filter Functions
+        // ==========================================
+        function filterOrders() {
+            const search = document.getElementById('order-search').value.toLowerCase();
+            const status = document.getElementById('order-status-filter').value;
+            const city = document.getElementById('order-city-filter').value;
+            const dateFrom = document.getElementById('order-date-from').value;
+            const dateTo = document.getElementById('order-date-to').value;
+
+            // For mockup, just show toast
+            showToast('تم تطبيق الفلتر', 'info');
+            console.log('Filtering orders:', { search, status, city, dateFrom, dateTo });
+        }
+
+        function searchOrders(query) {
+            // For mockup, just show toast
+            showToast('جاري البحث...', 'info');
+            console.log('Searching for:', query);
+        }
+
+        // ==========================================
+        // Initialization
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set initial panel
+            switchPanel('admin');
+        });
+    </script>
+
+</body>
+</html>
